@@ -1,0 +1,52 @@
+# finnkino-seatwatch — notify me when SEATS FREE UP (cancellations)
+# -----------------------------------------------------------------
+# Copy to seatwatch.yaml and edit.
+#
+# You pick screenings the same way as in config.yaml (cinema / screen / film /
+# weekday / time), then optionally say which seats you'd accept.
+#
+# Discover values with:
+#   finnkino-seatwatch shows "Itis" --screen IMAX   # showtimes + ids
+#   finnkino-seatwatch seats 1162-9490              # seat map for one show
+
+shows:
+  # ---- Watch every IMAX weekend show for any cancellation ----
+  - name: "Itis IMAX weekend"
+    cinema: "Itis"
+    screen_contains: ["imax"]
+    weekdays: [fri, sat, sun]
+    latest_start: "19:00"
+    target_weekend: "next"
+
+    # How many tickets you need, and whether they must be side by side.
+    seats_needed: 2
+    together: true              # false = any 2 free seats anywhere will do
+
+    # Wheelchair spaces. Default "exclude" so the tool never offers accessible
+    # seating to people who don't need it.
+    #   exclude (default) | include | only
+    # accessible: only          # <- if you DO need a wheelchair space
+
+    # Which seats you'd take. Omit the whole block to accept ANY free seat.
+    preferred_seats:
+      rows: ["6", "7", "8"]     # row labels as Finnkino shows them
+      # seats: ["6-12", "6-11"] # exact seats, "row-seat"
+      # areas: ["IMAX"]         # whole seating area
+
+    # Only check shows that are otherwise sold out — i.e. you only care about
+    # this show if a cancellation is the ONLY way in. Default false.
+    # only_when_sold_out: true
+
+  # ---- Watch one specific film, any screen ----
+  # - name: "The Odyssey - any cancellation"
+  #   cinema: "Itis"
+  #   title_contains: ["odyssey"]
+  #   scan_days: 10
+  #   only_when_sold_out: true
+
+notify:
+  ntfy:
+    server: "https://ntfy.sh"
+    topic: "CHANGE-ME-to-something-random-9f3a2b"
+    priority: "high"
+    tags: "seat,clapper"
