@@ -112,8 +112,17 @@ function buildPayload() {
 
     const prefs = {};
     if (chosenRows.size) prefs.rows = [...chosenRows];
-    if (chosenSeats.size) prefs.seats = [...chosenSeats];
-    if (Object.keys(prefs).length) seatWatch.preferred_seats = prefs;
+    if (chosenSeats.size) {
+      // If a whole row is selected, store it as a row rather than listing
+      // every seat — keeps the config readable and survives seat renumbering.
+      const rows = collapseToRows();
+      if (rows.rows.length) prefs.rows = [...new Set([...(prefs.rows || []), ...rows.rows])];
+      if (rows.seats.length) prefs.seats = rows.seats;
+    }
+    // Everything selected is the same as no preference at all.
+    if (!isEverythingSelected() && Object.keys(prefs).length) {
+      seatWatch.preferred_seats = prefs;
+    }
 
     payload.shows = [seatWatch];
   }
@@ -218,6 +227,7 @@ $("saveBtn").addEventListener("click", async () => {
 let chosenSeats = new Set();   // labels like "6-12"
 let chosenRows = new Set();    // row labels like "6"
 let rowMode = false;
+let lastMap = null;            // the layout currently drawn
 
 $("pickBtn").addEventListener("click", async () => {
   const wrap = $("mapWrap");
@@ -253,7 +263,12 @@ async function loadMapShows() {
     await drawMap(sel.value);
   } catch (e) {
     sel.innerHTML = `<option value="">Couldn't load shows</option>`;
-    setStatus(e.message, true);
+    // A 404 here almost always means the server is running older code.
+    const stale = /404|not found/i.test(e.message);
+    setStatus(stale
+      ? "The server is running an older version. Stop it (Ctrl+C) and run " +
+        "finnkino-web again, then reload this page."
+      : e.message, true);
   }
 }
 
@@ -271,6 +286,7 @@ async function drawMap(showtimeId) {
     return;
   }
 
+  lastMap = data;
   box.innerHTML = "";
   $("mapHint").textContent = rowMode
     ? "Tap a row number to watch that whole row."
@@ -342,13 +358,81 @@ function toggleRow(rowLabel) {
   const r = String(rowLabel);
   if (chosenRows.has(r)) chosenRows.delete(r);
   else chosenRows.add(r);
+  paintSelection();
+  updatePickSummary();
+}
+
+// Quick shortcuts. Selecting seats means "any of these will do", so picking
+// everything is the same as having no preference.
+document.querySelector(".quickpick").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn || !lastMap) return;
+
+  chosenSeats.clear();
+  chosenRows.clear();
+
+  const rows = lastMap.areas.flatMap((a) => a.rows);
+  const half = Math.ceil(rows.length / 2);
+  let pick = rows;
+  if (btn.dataset.pick === "front") pick = rows.slice(0, half);
+  else if (btn.dataset.pick === "back") pick = rows.slice(half);
+  else if (btn.dataset.pick === "middle") {
+    const q = Math.floor(rows.length / 4);
+    pick = rows.slice(q, rows.length - q);
+  }
+
+  pick.forEach((row) => {
+    const seats = row.seats;
+    let chosen = seats;
+    if (btn.dataset.pick === "middle") {
+      // Trim the ends of each row so "middle" means centre seats too.
+      const cut = Math.floor(seats.length / 4);
+      chosen = seats.slice(cut, seats.length - cut);
+    }
+    chosen.forEach((s) => {
+      if (!/wheelchair/i.test(s.type)) chosenSeats.add(`${s.row}-${s.label}`);
+    });
+  });
+
+  paintSelection();
+  updatePickSummary();
+});
+
+/* Turn a big pile of individual seats into rows where a whole row is picked.
+   "rows 6,7 + seats 5-3, 5-4" reads far better than 60 seat labels. */
+function collapseToRows() {
+  const rows = [];
+  const seats = new Set(chosenSeats);
+  if (!lastMap) return { rows: [], seats: [...seats] };
+
+  lastMap.areas.flatMap((a) => a.rows).forEach((row) => {
+    const usable = row.seats.filter((s) => !/wheelchair/i.test(s.type));
+    if (!usable.length) return;
+    const all = usable.every((s) => seats.has(`${s.row}-${s.label}`));
+    if (all) {
+      rows.push(String(row.label));
+      usable.forEach((s) => seats.delete(`${s.row}-${s.label}`));
+    }
+  });
+  return { rows, seats: [...seats] };
+}
+
+function isEverythingSelected() {
+  if (!lastMap || !chosenSeats.size) return false;
+  const all = lastMap.areas
+    .flatMap((a) => a.rows)
+    .flatMap((r) => r.seats)
+    .filter((s) => !/wheelchair/i.test(s.type));
+  return all.length > 0 && all.every((s) => chosenSeats.has(`${s.row}-${s.label}`));
+}
+
+function paintSelection() {
   document.querySelectorAll("#seatmap .seat").forEach((el) => {
     const lab = el.dataset.label;
     if (!lab) return;
-    const inRow = lab.slice(0, lab.lastIndexOf("-")) === r;
-    if (inRow) el.classList.toggle("want", chosenRows.has(r) || chosenSeats.has(lab));
+    const row = lab.slice(0, lab.lastIndexOf("-"));
+    el.classList.toggle("want", chosenSeats.has(lab) || chosenRows.has(row));
   });
-  updatePickSummary();
 }
 
 $("clearSeats").addEventListener("click", () => {
@@ -369,9 +453,14 @@ $("pickRows").addEventListener("click", (e) => {
 
 function updatePickSummary() {
   const out = $("pickSummary");
+  if (isEverythingSelected()) {
+    out.textContent = "Any seat (everything selected)";
+    out.className = "result ok";
+    return;
+  }
   const parts = [];
-  if (chosenRows.size) parts.push(`rows ${[...chosenRows].join(", ")}`);
-  if (chosenSeats.size) parts.push(`${chosenSeats.size} seat(s)`);
+  if (chosenRows.size) parts.push(`row ${[...chosenRows].join(", ")}`);
+  if (chosenSeats.size) parts.push(`${chosenSeats.size} seat${chosenSeats.size > 1 ? "s" : ""}`);
   out.textContent = parts.length ? `Watching ${parts.join(" + ")}` : "Any seat";
   out.className = "result" + (parts.length ? " ok" : "");
 }

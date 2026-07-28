@@ -308,6 +308,25 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   .seat.acc  { background: #3c6f9e; }
 }
 
+.quickpick {
+  display: flex;
+  gap: .4rem;
+  flex-wrap: wrap;
+  margin: .2rem 0 .6rem;
+}
+.quickpick button {
+  padding: .35rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--muted);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.quickpick button:hover { border-color: var(--accent); color: var(--text); }
+
 .legend {
   display: flex;
   gap: 1rem;
