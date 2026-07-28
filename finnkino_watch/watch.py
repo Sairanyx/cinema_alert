@@ -78,6 +78,18 @@ class Watch:
         if "cinema" not in d or "name" not in d:
             raise SystemExit("Each watch needs at least 'name' and 'cinema'.")
 
+        # A key can be present but null (e.g. from a blank form field), so
+        # .get(key, default) isn't enough — fall back on None too.
+        def num(key, default):
+            v = d.get(key)
+            if v in (None, ""):
+                return default
+            try:
+                return int(v)
+            except (TypeError, ValueError):
+                raise SystemExit(
+                    f"'{key}' must be a whole number in watch '{d.get('name')}'.")
+
         # `auditorium_contains` was the old key; keep accepting it.
         screens = as_list(d.get("screen_contains") or d.get("auditorium_contains"))
 
@@ -90,8 +102,8 @@ class Watch:
             weekdays=weekdays,
             earliest_start=parse_time(d.get("earliest_start")),
             latest_start=parse_time(d.get("latest_start")),
-            scan_days=int(d.get("scan_days", 14)),
-            target_weekend=d.get("target_weekend"),
+            scan_days=num("scan_days", 14),
+            target_weekend=d.get("target_weekend") or None,
             preferred_seats=d.get("preferred_seats") or {},
         )
 

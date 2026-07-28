@@ -91,8 +91,9 @@ class SeatWatch:
     def from_dict(d: dict) -> "SeatWatch":
         if "name" not in d or "cinema" not in d:
             raise SystemExit("Each show watch needs 'name' and 'cinema'.")
+        raw_n = d.get("seats_needed")
         try:
-            n = int(d.get("seats_needed", 1))
+            n = 1 if raw_n in (None, "") else int(raw_n)
         except (TypeError, ValueError):
             raise SystemExit(f"seats_needed must be a number in '{d.get('name')}'.")
         if n < 1:
