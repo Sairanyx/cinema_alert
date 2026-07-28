@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>finnkino-watch</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header>
+  <h1>finnkino<span>watch</span></h1>
+  <p class="sub">Get told when tickets appear.</p>
+</header>
+
+<main>
+
+  <!-- ---------------- 1. What to watch ---------------- -->
+  <section class="card">
+    <h2><span class="step">1</span> What do you want to see?</h2>
+
+    <div class="grid">
+      <label>
+        Cinema
+        <select id="cinema"><option>Loading…</option></select>
+      </label>
+
+      <label>
+        Screen
+        <select id="screen"><option value="">Any screen</option></select>
+      </label>
+    </div>
+
+    <label>
+      Film <span class="hint">optional — leave empty for any film</span>
+      <input id="title" type="text" placeholder="e.g. Odyssey" autocomplete="off">
+    </label>
+  </section>
+
+  <!-- ---------------- 2. When ---------------- -->
+  <section class="card">
+    <h2><span class="step">2</span> When can you go?</h2>
+
+    <div class="days" id="days">
+      <button type="button" data-day="mon">Mon</button>
+      <button type="button" data-day="tue">Tue</button>
+      <button type="button" data-day="wed">Wed</button>
+      <button type="button" data-day="thu">Thu</button>
+      <button type="button" data-day="fri" class="on">Fri</button>
+      <button type="button" data-day="sat" class="on">Sat</button>
+      <button type="button" data-day="sun" class="on">Sun</button>
+    </div>
+
+    <div class="grid">
+      <label>
+        Starts after
+        <input id="earliest" type="time" value="">
+      </label>
+      <label>
+        Starts before
+        <input id="latest" type="time" value="19:00">
+      </label>
+    </div>
+
+    <label>
+      How far ahead
+      <select id="window">
+        <option value="next">Next weekend only</option>
+        <option value="this">This weekend only</option>
+        <option value="14" selected>Any day in the next 2 weeks</option>
+        <option value="7">Any day in the next week</option>
+        <option value="31">Any day in the next month</option>
+      </select>
+    </label>
+  </section>
+
+  <!-- ---------------- 3. Seats ---------------- -->
+  <section class="card">
+    <h2><span class="step">3</span> Seats</h2>
+
+    <div class="grid">
+      <label>
+        How many tickets
+        <select id="seatsNeeded">
+          <option value="1">1</option>
+          <option value="2" selected>2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+          <option value="5">5</option>
+          <option value="6">6</option>
+        </select>
+      </label>
+
+      <label>
+        Seating
+        <select id="together">
+          <option value="true" selected>Must be next to each other</option>
+          <option value="false">Anywhere in the room is fine</option>
+        </select>
+      </label>
+    </div>
+
+    <label>
+      Accessibility
+      <select id="accessible">
+        <option value="exclude" selected>Standard seats</option>
+        <option value="only">I need a wheelchair space</option>
+        <option value="include">Either is fine</option>
+      </select>
+    </label>
+
+    <label class="check">
+      <input id="watchSeats" type="checkbox" checked>
+      <span>Also tell me about cancellations in shows already on sale</span>
+    </label>
+  </section>
+
+  <!-- ---------------- 4. Notifications ---------------- -->
+  <section class="card">
+    <h2><span class="step">4</span> Where should alerts go?</h2>
+
+    <p class="note">
+      Install the free <strong>ntfy</strong> app, then subscribe to the topic
+      below. Keep it long and random — anyone who knows it can read your alerts.
+    </p>
+
+    <label>
+      ntfy topic
+      <span class="row">
+        <input id="topic" type="text" placeholder="your-secret-topic">
+        <button type="button" id="dice" class="ghost" title="Generate a random topic">Random</button>
+      </span>
+    </label>
+
+    <button type="button" id="testBtn" class="ghost">Send test notification</button>
+    <span id="testResult" class="result"></span>
+  </section>
+
+  <!-- ---------------- Preview + Save ---------------- -->
+  <section class="card">
+    <h2>Check and save</h2>
+    <div class="actions">
+      <button type="button" id="previewBtn" class="ghost">Preview matches</button>
+      <button type="button" id="saveBtn" class="primary">Save settings</button>
+    </div>
+    <div id="status" class="status"></div>
+    <div id="preview" class="preview"></div>
+  </section>
+
+  <section class="card next" id="nextSteps" hidden>
+    <h2>Now run it</h2>
+    <p>Settings saved to <code id="savedDir"></code>. Start the watcher with:</p>
+    <pre><code>python -m finnkino_watch.watch run
+python -m finnkino_watch.seatwatch run</code></pre>
+    <p class="note">To check automatically every 10 minutes, see
+      <strong>Running it automatically</strong> in the README.</p>
+  </section>
+
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>
