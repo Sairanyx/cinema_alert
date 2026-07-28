@@ -47,6 +47,9 @@ class Watch:
     latest_start: dt.time | None = None
     scan_days: int = 14
     target_weekend: str | None = None                          # "this"|"next"
+    # Seat wishes are only acted on by seatwatch, but they're accepted here so
+    # the UI can remember where you'd like to sit before a show goes on sale.
+    preferred_seats: dict = field(default_factory=dict)
 
     @staticmethod
     def from_dict(d: dict) -> "Watch":
@@ -89,6 +92,7 @@ class Watch:
             latest_start=parse_time(d.get("latest_start")),
             scan_days=int(d.get("scan_days", 14)),
             target_weekend=d.get("target_weekend"),
+            preferred_seats=d.get("preferred_seats") or {},
         )
 
     def matches(self, s: Showtime, wanted_dates: set[dt.date] | None) -> bool:
