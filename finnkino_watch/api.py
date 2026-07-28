@@ -294,6 +294,60 @@ class FinnkinoAPI:
                     }
         return seats
 
+    def seat_map(self, showtime_id: str) -> dict:
+        """The seating grid, ready to draw, joined with live availability.
+
+        Returns areas -> rows -> seats, keeping the real column numbers so
+        aisles show up as gaps. Rows come back screen-first (the row nearest
+        the screen is listed first), which is how a seat picker is drawn.
+        """
+        avail = self.seat_availability(showtime_id)
+        raw = self.get(f"showtimes/{showtime_id}/seat-layout")
+        layout = raw.get("seatLayout", {})
+
+        areas = []
+        for area in layout.get("areas", []):
+            rows = []
+            for row in area.get("rows", []):
+                seats = row.get("seats", [])
+                if row.get("label") is None or not seats:
+                    continue          # spacer/aisle row
+                out_seats = []
+                for s in seats:
+                    sid = s.get("id")
+                    pos = s.get("position") or {}
+                    out_seats.append({
+                        "id": sid,
+                        "label": s.get("label") or "",
+                        "row": s.get("rowLabel") or row.get("label"),
+                        "column": pos.get("columnNumber"),
+                        "type": s.get("type") or "Normal",
+                        "free": avail.get(sid) == "Available",
+                    })
+                out_seats.sort(key=lambda x: (x["column"] is None, x["column"]))
+                rows.append({
+                    "label": str(row.get("label")),
+                    "row_no": seats[0].get("position", {}).get("rowNumber"),
+                    "seats": out_seats,
+                })
+
+            # Vista numbers rows from the screen outwards, but lists them in
+            # its own order — sort so row 1 (closest to the screen) is first.
+            rows.sort(key=lambda r: (r["row_no"] is None, r["row_no"]))
+            if rows:
+                areas.append({
+                    "name": text_of(area.get("name")),
+                    "columns": area.get("columnCount"),
+                    "rows": rows,
+                })
+
+        total = len(avail)
+        return {
+            "areas": areas,
+            "total": total,
+            "free": sum(1 for v in avail.values() if v == "Available"),
+        }
+
     def free_seats(self, showtime_id: str,
                    include_accessible: bool = False) -> list[dict]:
         """Seats currently free, with readable labels. Joins the two calls.
