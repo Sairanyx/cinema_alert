@@ -1,0 +1,51 @@
+# finnkino-watch — notify me when screenings GO ON SALE
+# ------------------------------------------------------
+# Copy to config.yaml and edit.
+#
+# Discover values with:
+#   finnkino-watch cinemas                    # cinema names + ids
+#   finnkino-watch screens "Itis"             # screen names (IMAX, LUXE 3, ...)
+#   finnkino-watch shows "Itis" --screen IMAX # what's playing right now
+
+watches:
+  # ---- The Itis IMAX weekend watch ----
+  # NOTE: at Itis the premium screen is literally called "IMAX".
+  # ("Odyssey" is a *film* — use title_contains for that, not screen_contains.)
+  - name: "Itis IMAX - Fri/Sat/Sun, not after 7pm"
+    cinema: "Itis"              # name fragment or site id (1162)
+    screen_contains: ["imax"]   # physical screen
+    # format_contains: ["imax"] # alternative: match the format tag instead
+    weekdays: [fri, sat, sun]
+    latest_start: "19:00"       # must START at or before 19:00
+    # earliest_start: "10:00"
+    target_weekend: "next"      # "this" | "next" | omit = any day in scan_days
+    scan_days: 14
+
+  # ---- Catch a specific film anywhere in a cinema ----
+  # - name: "The Odyssey at Itis"
+  #   cinema: "Itis"
+  #   title_contains: ["odyssey"]
+  #   scan_days: 21
+
+# Notification backends — configure one or more.
+notify:
+  # ntfy.sh: free, no signup. Install the ntfy app and subscribe to your topic.
+  # Pick a long random topic — anyone who knows it can read your alerts.
+  ntfy:
+    server: "https://ntfy.sh"
+    topic: "CHANGE-ME-to-something-random-9f3a2b"
+    priority: "high"
+    tags: "clapper"
+    # token: "tk_..."           # only for protected/self-hosted ntfy
+
+  # telegram:
+  #   bot_token: "123456:ABC-..."
+  #   chat_id: "987654321"
+
+  # smtp:
+  #   host: "smtp.gmail.com"
+  #   port: 587
+  #   username: "you@gmail.com"
+  #   password: "app-password"
+  #   from_addr: "you@gmail.com"
+  #   to_addr: "you@gmail.com"
