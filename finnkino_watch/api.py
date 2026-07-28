@@ -331,9 +331,15 @@ class FinnkinoAPI:
                     "seats": out_seats,
                 })
 
-            # Vista numbers rows from the screen outwards, but lists them in
-            # its own order — sort so row 1 (closest to the screen) is first.
-            rows.sort(key=lambda r: (r["row_no"] is None, r["row_no"]))
+            # Row *labels* are what the cinema uses, and row 1 is the front
+            # row nearest the screen. Vista's internal rowNumber runs the
+            # opposite way (rowNumber 1 == label "12" at the back), so sort by
+            # label to draw the room the way you'd actually see it.
+            def row_key(r):
+                lab = str(r["label"])
+                return (0, int(lab), "") if lab.isdigit() else (1, 0, lab)
+
+            rows.sort(key=row_key)
             if rows:
                 areas.append({
                     "name": text_of(area.get("name")),
