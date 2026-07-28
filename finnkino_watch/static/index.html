@@ -113,6 +113,37 @@
       <input id="watchSeats" type="checkbox" checked>
       <span>Also tell me about cancellations in shows already on sale</span>
     </label>
+
+    <div class="seatpick">
+      <button type="button" id="pickBtn" class="ghost">Choose seats on a map</button>
+      <span id="pickSummary" class="result"></span>
+    </div>
+
+    <div id="mapWrap" hidden>
+      <label>
+        Showing seats for
+        <select id="mapShow"></select>
+      </label>
+
+      <p class="note" id="mapHint">
+        Tap the seats you'd be happy with. Leave empty to accept any seat.
+      </p>
+
+      <div class="screenbar">SCREEN</div>
+      <div id="seatmap" class="seatmap"></div>
+
+      <div class="legend">
+        <span><i class="sw free"></i> free</span>
+        <span><i class="sw taken"></i> taken</span>
+        <span><i class="sw want"></i> you want</span>
+        <span><i class="sw acc"></i> wheelchair</span>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="clearSeats" class="ghost">Clear selection</button>
+        <button type="button" id="pickRows" class="ghost">Select whole rows instead</button>
+      </div>
+    </div>
   </section>
 
   <!-- ---------------- 4. Notifications ---------------- -->

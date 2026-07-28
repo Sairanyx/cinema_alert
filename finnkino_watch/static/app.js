@@ -109,6 +109,12 @@ function buildPayload() {
     seatWatch.together = $("together").value === "true";
     const acc = $("accessible").value;
     if (acc !== "exclude") seatWatch.accessible = acc;
+
+    const prefs = {};
+    if (chosenRows.size) prefs.rows = [...chosenRows];
+    if (chosenSeats.size) prefs.seats = [...chosenSeats];
+    if (Object.keys(prefs).length) seatWatch.preferred_seats = prefs;
+
     payload.shows = [seatWatch];
   }
   return payload;
@@ -203,6 +209,173 @@ $("saveBtn").addEventListener("click", async () => {
   }
 });
 
+// ---------------- seat map ----------------
+//
+// The layout comes straight from Finnkino, so the grid matches the real room:
+// true column numbers (so aisles appear as gaps), seat types, and rows ordered
+// from the screen backwards.
+
+let chosenSeats = new Set();   // labels like "6-12"
+let chosenRows = new Set();    // row labels like "6"
+let rowMode = false;
+
+$("pickBtn").addEventListener("click", async () => {
+  const wrap = $("mapWrap");
+  if (!wrap.hidden) { wrap.hidden = true; return; }
+  wrap.hidden = false;
+  await loadMapShows();
+});
+
+async function loadMapShows() {
+  const sel = $("mapShow");
+  sel.innerHTML = `<option>Loading…</option>`;
+  $("seatmap").innerHTML = "";
+  try {
+    const shows = await api("/api/matching-shows", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(buildWatch()),
+    });
+    if (!shows.length) {
+      sel.innerHTML = `<option value="">No shows on sale yet</option>`;
+      $("mapHint").textContent =
+        "Nothing is bookable yet for these filters, so there's no seat map to " +
+        "show. You can still save — seat choices can be added later.";
+      return;
+    }
+    sel.innerHTML = "";
+    shows.forEach((s) => {
+      const o = document.createElement("option");
+      o.value = s.id;
+      o.textContent = s.text;
+      sel.appendChild(o);
+    });
+    await drawMap(sel.value);
+  } catch (e) {
+    sel.innerHTML = `<option value="">Couldn't load shows</option>`;
+    setStatus(e.message, true);
+  }
+}
+
+$("mapShow").addEventListener("change", (e) => drawMap(e.target.value));
+
+async function drawMap(showtimeId) {
+  const box = $("seatmap");
+  if (!showtimeId) return;
+  box.innerHTML = `<p class="note">Loading seats…</p>`;
+  let data;
+  try {
+    data = await api(`/api/seatmap?showtime=${encodeURIComponent(showtimeId)}`);
+  } catch (e) {
+    box.innerHTML = `<p class="note">Couldn't load the seat map: ${e.message}</p>`;
+    return;
+  }
+
+  box.innerHTML = "";
+  $("mapHint").textContent = rowMode
+    ? "Tap a row number to watch that whole row."
+    : "Tap the seats you'd be happy with. Leave empty to accept any seat.";
+
+  data.areas.forEach((area) => {
+    if (data.areas.length > 1) {
+      const h = document.createElement("div");
+      h.className = "rowlabel";
+      h.style.width = "auto";
+      h.style.textAlign = "left";
+      h.textContent = area.name;
+      box.appendChild(h);
+    }
+
+    area.rows.forEach((row) => {
+      const line = document.createElement("div");
+      line.className = "seatrow";
+
+      const lab = document.createElement("button");
+      lab.type = "button";
+      lab.className = "rowlabel";
+      lab.style.cursor = "pointer";
+      lab.textContent = row.label;
+      lab.title = `Row ${row.label}`;
+      lab.addEventListener("click", () => toggleRow(row.label));
+      line.appendChild(lab);
+
+      // Walk every column so aisles show up as blank space.
+      const byCol = new Map(row.seats.map((s) => [s.column, s]));
+      const maxCol = area.columns || Math.max(...row.seats.map((s) => s.column));
+      for (let c = 1; c <= maxCol; c++) {
+        const seat = byCol.get(c);
+        const el = document.createElement("button");
+        el.type = "button";
+        if (!seat) {
+          el.className = "seat gap";
+          el.disabled = true;
+          line.appendChild(el);
+          continue;
+        }
+        const isAcc = /wheelchair/i.test(seat.type);
+        const label = `${seat.row}-${seat.label}`;
+        el.className = "seat" + (seat.free ? " free" : "") + (isAcc ? " acc" : "");
+        el.title = `Row ${seat.row}, seat ${seat.label}` +
+                   (isAcc ? " (wheelchair space)" : "") +
+                   (seat.free ? "" : " — taken");
+        el.dataset.label = label;
+        if (chosenSeats.has(label)) el.classList.add("want");
+        if (chosenRows.has(String(seat.row))) el.classList.add("want");
+        if (seat.free) el.addEventListener("click", () => toggleSeat(label, el));
+        line.appendChild(el);
+      }
+      box.appendChild(line);
+    });
+  });
+
+  updatePickSummary();
+}
+
+function toggleSeat(label, el) {
+  if (rowMode) return;
+  if (chosenSeats.has(label)) { chosenSeats.delete(label); el.classList.remove("want"); }
+  else { chosenSeats.add(label); el.classList.add("want"); }
+  updatePickSummary();
+}
+
+function toggleRow(rowLabel) {
+  const r = String(rowLabel);
+  if (chosenRows.has(r)) chosenRows.delete(r);
+  else chosenRows.add(r);
+  document.querySelectorAll("#seatmap .seat").forEach((el) => {
+    const lab = el.dataset.label;
+    if (!lab) return;
+    const inRow = lab.slice(0, lab.lastIndexOf("-")) === r;
+    if (inRow) el.classList.toggle("want", chosenRows.has(r) || chosenSeats.has(lab));
+  });
+  updatePickSummary();
+}
+
+$("clearSeats").addEventListener("click", () => {
+  chosenSeats.clear();
+  chosenRows.clear();
+  document.querySelectorAll("#seatmap .seat.want")
+    .forEach((el) => el.classList.remove("want"));
+  updatePickSummary();
+});
+
+$("pickRows").addEventListener("click", (e) => {
+  rowMode = !rowMode;
+  e.target.textContent = rowMode ? "Select individual seats" : "Select whole rows instead";
+  $("mapHint").textContent = rowMode
+    ? "Tap a row number to watch that whole row."
+    : "Tap the seats you'd be happy with. Leave empty to accept any seat.";
+});
+
+function updatePickSummary() {
+  const out = $("pickSummary");
+  const parts = [];
+  if (chosenRows.size) parts.push(`rows ${[...chosenRows].join(", ")}`);
+  if (chosenSeats.size) parts.push(`${chosenSeats.size} seat(s)`);
+  out.textContent = parts.length ? `Watching ${parts.join(" + ")}` : "Any seat";
+  out.className = "result" + (parts.length ? " ok" : "");
+}
+
 // ---------------- restore existing config ----------------
 
 async function restore() {
@@ -239,6 +412,10 @@ async function restore() {
       if (s.seats_needed) $("seatsNeeded").value = String(s.seats_needed);
       $("together").value = s.together === false ? "false" : "true";
       if (s.accessible) $("accessible").value = s.accessible;
+      const p = s.preferred_seats || {};
+      (p.rows || []).forEach((r) => chosenRows.add(String(r)));
+      (p.seats || []).forEach((x) => chosenSeats.add(String(x)));
+      updatePickSummary();
     }
   } catch { /* first run, nothing saved yet */ }
 }
