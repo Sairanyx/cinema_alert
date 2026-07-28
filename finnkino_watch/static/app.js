@@ -96,34 +96,45 @@ function buildWatch() {
   return w;
 }
 
+/* Seat preferences, or null if you'd take anything. */
+function buildPrefs() {
+  if (isEverythingSelected()) return null;   // same as no preference
+  const prefs = {};
+  if (chosenRows.size) prefs.rows = [...chosenRows];
+  if (chosenSeats.size) {
+    // A fully-selected row is stored as a row, not 30 seat labels.
+    const c = collapseToRows();
+    if (c.rows.length) prefs.rows = [...new Set([...(prefs.rows || []), ...c.rows])];
+    if (c.seats.length) prefs.seats = c.seats;
+  }
+  return Object.keys(prefs).length ? prefs : null;
+}
+
 function buildPayload() {
   const watch = buildWatch();
   const topic = $("topic").value.trim();
   const notify = topic ? { ntfy: { topic, priority: "high", tags: "clapper" } } : {};
 
-  const payload = { watches: [watch], notify, shows: [] };
+  // "sale" writes config.yaml (new screenings), "cancel" writes
+  // seatwatch.yaml (freed-up seats). They're separate jobs.
+  const payload = { notify, watches: [], shows: [] };
 
-  if ($("watchSeats").checked) {
+  if (mode === "sale") {
+    payload.watches = [watch];
+    // Seat preferences are remembered for when it does go on sale.
+    if (chosenRows.size || chosenSeats.size) {
+      const p = buildPrefs();
+      if (p) payload.watches[0].preferred_seats = p;
+    }
+  } else {
     const seatWatch = { ...watch };
     seatWatch.seats_needed = parseInt($("seatsNeeded").value, 10);
     seatWatch.together = $("together").value === "true";
     const acc = $("accessible").value;
     if (acc !== "exclude") seatWatch.accessible = acc;
 
-    const prefs = {};
-    if (chosenRows.size) prefs.rows = [...chosenRows];
-    if (chosenSeats.size) {
-      // If a whole row is selected, store it as a row rather than listing
-      // every seat — keeps the config readable and survives seat renumbering.
-      const rows = collapseToRows();
-      if (rows.rows.length) prefs.rows = [...new Set([...(prefs.rows || []), ...rows.rows])];
-      if (rows.seats.length) prefs.seats = rows.seats;
-    }
-    // Everything selected is the same as no preference at all.
-    if (!isEverythingSelected() && Object.keys(prefs).length) {
-      seatWatch.preferred_seats = prefs;
-    }
-
+    const p = buildPrefs();
+    if (p) seatWatch.preferred_seats = p;
     payload.shows = [seatWatch];
   }
   return payload;
@@ -229,12 +240,52 @@ let chosenRows = new Set();    // row labels like "6"
 let rowMode = false;
 let lastMap = null;            // the layout currently drawn
 
+/* Two different jobs, so two modes:
+ *
+ *  "sale"   — the show isn't bookable yet. Every seat is equally unavailable,
+ *             so showing free/taken would be meaningless. The map is just the
+ *             room shape, for saying which seats you'd want when it opens.
+ *
+ *  "cancel" — the show is selling. Free/taken is the whole point, and you
+ *             usually want to pick seats that are currently TAKEN, because
+ *             those are the ones that can be cancelled.
+ */
+let mode = "sale";
+
+$("tabs").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  mode = btn.dataset.tab;
+  document.querySelectorAll("#tabs button")
+    .forEach((b) => b.classList.toggle("on", b === btn));
+  applyMode();
+});
+
+function applyMode() {
+  const cancelling = mode === "cancel";
+  $("mapShowWrap").hidden = !cancelling;
+  $("window").closest("label").hidden = cancelling;
+  $("pickBtn").textContent = cancelling
+    ? "Choose seats to watch"
+    : "Choose where you'd like to sit";
+  document.querySelector('[data-pick="all"]').textContent =
+    cancelling ? "Select all" : "Anywhere is fine";
+  if (!$("mapWrap").hidden) refreshMap();
+  updatePickSummary();
+}
+
 $("pickBtn").addEventListener("click", async () => {
   const wrap = $("mapWrap");
   if (!wrap.hidden) { wrap.hidden = true; return; }
   wrap.hidden = false;
-  await loadMapShows();
+  await refreshMap();
 });
+
+async function refreshMap() {
+  // Both modes need a real screening to get the room layout from — even the
+  // "on sale" mode, which just borrows the room shape and ignores occupancy.
+  await loadMapShows();
+}
 
 async function loadMapShows() {
   const sel = $("mapShow");
@@ -288,9 +339,33 @@ async function drawMap(showtimeId) {
 
   lastMap = data;
   box.innerHTML = "";
+
+  const cancelling = mode === "cancel";
+  const areaNames = data.areas.map((a) => a.name).join(", ");
+  const rowCount = data.areas.reduce((n, a) => n + a.rows.length, 0);
+
+  // We know the room from the cinema + screen, so say so.
+  $("roomInfo").textContent = cancelling
+    ? `${areaNames} — ${data.total} seats, ${rowCount} rows. `
+      + `${data.free} free right now.`
+    : `${areaNames} — ${data.total} seats, ${rowCount} rows.`;
+
   $("mapHint").textContent = rowMode
-    ? "Tap a row number to watch that whole row."
-    : "Tap the seats you'd be happy with. Leave empty to accept any seat.";
+    ? "Tap a row number to pick that whole row."
+    : cancelling
+      ? "Tap the seats you want. Taken seats are worth picking too — those are "
+        + "the ones that can free up."
+      : "Tap where you'd like to sit. Nothing is on sale yet, so this is just "
+        + "the shape of the room.";
+
+  // The legend only makes sense when occupancy is shown.
+  $("legend").innerHTML = cancelling
+    ? `<span><i class="sw free"></i> free</span>
+       <span><i class="sw taken"></i> taken</span>
+       <span><i class="sw want"></i> you want</span>
+       <span><i class="sw acc"></i> wheelchair</span>`
+    : `<span><i class="sw want"></i> you want</span>
+       <span><i class="sw acc"></i> wheelchair</span>`;
 
   data.areas.forEach((area) => {
     if (data.areas.length > 1) {
@@ -330,14 +405,21 @@ async function drawMap(showtimeId) {
         }
         const isAcc = /wheelchair/i.test(seat.type);
         const label = `${seat.row}-${seat.label}`;
-        el.className = "seat" + (seat.free ? " free" : "") + (isAcc ? " acc" : "");
-        el.title = `Row ${seat.row}, seat ${seat.label}` +
-                   (isAcc ? " (wheelchair space)" : "") +
-                   (seat.free ? "" : " — taken");
+
+        // In "sale" mode nothing is bookable yet, so drawing seats as
+        // free/taken would be misleading — show them all as plain seats.
+        const showFree = !cancelling || seat.free;
+        el.className = "seat" + (showFree ? " free" : "") + (isAcc ? " acc" : "");
+        el.title = `Row ${seat.row}, seat ${seat.label}`
+                 + (isAcc ? " (wheelchair space)" : "")
+                 + (cancelling ? (seat.free ? " — free now" : " — taken") : "");
         el.dataset.label = label;
-        if (chosenSeats.has(label)) el.classList.add("want");
-        if (chosenRows.has(String(seat.row))) el.classList.add("want");
-        if (seat.free) el.addEventListener("click", () => toggleSeat(label, el));
+        if (chosenSeats.has(label) || chosenRows.has(String(seat.row))) {
+          el.classList.add("want");
+        }
+        // Every seat is selectable: in cancellation mode the taken ones are
+        // precisely what you want to be told about.
+        el.addEventListener("click", () => toggleSeat(label, el));
         line.appendChild(el);
       }
       box.appendChild(line);
@@ -496,7 +578,6 @@ async function restore() {
     else if (w.scan_days) $("window").value = String(w.scan_days);
 
     const s = cfg.shows?.[0];
-    $("watchSeats").checked = !!s;
     if (s) {
       if (s.seats_needed) $("seatsNeeded").value = String(s.seats_needed);
       $("together").value = s.together === false ? "false" : "true";
@@ -512,4 +593,5 @@ async function restore() {
 (async function init() {
   await loadCinemas();
   await restore();
+  applyMode();
 })();

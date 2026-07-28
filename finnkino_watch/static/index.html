@@ -13,6 +13,17 @@
   <p class="sub">Get told when tickets appear.</p>
 </header>
 
+<nav class="tabs" id="tabs">
+  <button type="button" data-tab="sale" class="on">
+    <strong>New tickets on sale</strong>
+    <span>Tell me the moment a show opens for booking</span>
+  </button>
+  <button type="button" data-tab="cancel">
+    <strong>Cancellations</strong>
+    <span>Watch a show that's already selling for freed-up seats</span>
+  </button>
+</nav>
+
 <main>
 
   <!-- ---------------- 1. What to watch ---------------- -->
@@ -109,21 +120,19 @@
       </select>
     </label>
 
-    <label class="check">
-      <input id="watchSeats" type="checkbox" checked>
-      <span>Also tell me about cancellations in shows already on sale</span>
-    </label>
-
     <div class="seatpick">
       <button type="button" id="pickBtn" class="ghost">Choose seats on a map</button>
       <span id="pickSummary" class="result"></span>
     </div>
 
     <div id="mapWrap" hidden>
-      <label>
+      <!-- Only relevant when watching a show that's already selling. -->
+      <label id="mapShowWrap">
         Showing seats for
         <select id="mapShow"></select>
       </label>
+
+      <p class="roominfo" id="roomInfo"></p>
 
       <p class="note" id="mapHint">
         Tap every seat you'd be happy with — pick as many as you like. Leave
@@ -131,7 +140,7 @@
       </p>
 
       <div class="quickpick">
-        <button type="button" data-pick="all">Select all seats</button>
+        <button type="button" data-pick="all">Select all</button>
         <button type="button" data-pick="front">Front half</button>
         <button type="button" data-pick="back">Back half</button>
         <button type="button" data-pick="middle">Middle block</button>
@@ -140,12 +149,7 @@
       <div class="screenbar">SCREEN</div>
       <div id="seatmap" class="seatmap"></div>
 
-      <div class="legend">
-        <span><i class="sw free"></i> free</span>
-        <span><i class="sw taken"></i> taken</span>
-        <span><i class="sw want"></i> you want</span>
-        <span><i class="sw acc"></i> wheelchair</span>
-      </div>
+      <div class="legend" id="legend"></div>
 
       <div class="actions">
         <button type="button" id="clearSeats" class="ghost">Clear selection</button>
