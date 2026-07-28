@@ -42,6 +42,10 @@ Open <http://localhost:8765> and fill in the form — cinema, screen, days, time
 how many seats and whether they need to be together. It writes your config for
 you, and can send a test notification to check your phone is set up.
 
+There's a **seat map** too: click *Choose seats on a map* to pick exactly which
+seats you'd accept. The layout comes from Finnkino, so it matches the real room
+— aisles, sofa seats and all.
+
 To open it from your phone on the same wifi, use
 `finnkino-web --host 0.0.0.0`.
 
