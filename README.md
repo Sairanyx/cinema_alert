@@ -1,0 +1,223 @@
+# finnkino-watch
+
+Get a phone notification when Finnkino tickets you want become available.
+
+Two tools:
+
+| Tool | What it does |
+|---|---|
+| `finnkino-watch` | Tells you when a screening **goes on sale**. |
+| `finnkino-seatwatch` | Tells you when **seats free up** (cancellations). |
+
+Works with any Finnkino cinema in Finland.
+
+---
+
+## Why
+
+Finnkino only sells tickets about a week ahead. The show you want doesn't exist
+yet when you look — and once it does, the good seats go fast. This checks for
+you and pings your phone.
+
+If a show is already full, people cancel all the time. `seatwatch` catches those
+within minutes.
+
+---
+
+## Setup
+
+Needs Python 3.9+.
+
+```bash
+pip install -e .
+```
+
+### 1. Find your cinema and screen
+
+```bash
+finnkino-watch cinemas
+finnkino-watch screens "Itis"
+```
+
+```
+Screens at Itis Helsinki (1162):
+  - IMAX
+  - LUXE 3
+  - Sali 2 ...
+```
+
+### 2. Check what's playing
+
+```bash
+finnkino-watch shows "Itis" --screen IMAX
+```
+
+```
+Itis Helsinki - 2026-08-01 (3 shows)
+  Sat 01.08 14:15  The Odyssey  [IMAX | 2D/IMAX]
+  Sat 01.08 18:15  The Odyssey  [IMAX | 2D/IMAX]
+```
+
+### 3. Set up notifications
+
+[ntfy](https://ntfy.sh) is free and needs no account. Install the app, pick a
+long random topic name, subscribe to it.
+
+### 4. Write your config
+
+```bash
+cp config.example.yaml config.yaml
+```
+
+```yaml
+watches:
+  - name: "Itis IMAX weekend"
+    cinema: "Itis"
+    screen_contains: ["imax"]
+    weekdays: [fri, sat, sun]
+    latest_start: "19:00"     # must start at or before 7pm
+    target_weekend: "next"
+
+notify:
+  ntfy:
+    topic: "your-long-random-topic"
+```
+
+### 5. Try it
+
+```bash
+finnkino-watch run --dry-run -v
+```
+
+`--dry-run` shows what it found without notifying anyone.
+
+---
+
+## Watching for cancellations
+
+```bash
+cp seatwatch.example.yaml seatwatch.yaml
+```
+
+```yaml
+shows:
+  - name: "Itis IMAX weekend"
+    cinema: "Itis"
+    screen_contains: ["imax"]
+    weekdays: [fri, sat, sun]
+
+    seats_needed: 2      # you need 2 tickets
+    together: true       # sitting next to each other
+
+    preferred_seats:
+      rows: ["6", "7"]   # optional
+```
+
+See a show's seat map:
+
+```bash
+finnkino-seatwatch shows "Itis" --screen IMAX   # get the show id
+finnkino-seatwatch seats 1162-7942
+```
+
+```
+32 free of 350 seats
+
+  row   1  XXXX....XXX...
+  row   2  ..XXXXXXXX....
+  . = free   X = taken
+```
+
+**How it spots cancellations:** each run remembers what was free. Next run,
+anything new is a cancellation. The first run stays quiet — it's just recording
+a starting point.
+
+**Seats together:** with `together: true` you're only alerted when two
+neighbouring seats open up. Two free seats on opposite sides of the room won't
+trigger it.
+
+**Wheelchair spaces** are skipped by default. If you need one:
+
+```yaml
+accessible: only     # exclude (default) | include | only
+```
+
+---
+
+## Config options
+
+Both configs use the same filters:
+
+| Option | What it does |
+|---|---|
+| `cinema` | `"Itis"` or the id `1162`. Required. |
+| `screen_contains` | The screen: `["imax"]`, `["luxe"]` |
+| `format_contains` | The format: `["imax"]`, `["3d"]` |
+| `title_contains` | The film: `["odyssey"]` |
+| `weekdays` | `[fri, sat, sun]` — omit for any day |
+| `earliest_start` / `latest_start` | `"19:00"` — limits on **start** time |
+| `target_weekend` | `"this"` or `"next"` |
+| `scan_days` | Days ahead to look (1–31, default 14) |
+
+`seatwatch.yaml` also takes `seats_needed`, `together`, `preferred_seats`,
+`only_when_sold_out` and `accessible`.
+
+> **Watch out:** at Itis, *The Odyssey* is a **film**. The screen is called
+> **IMAX**. Use `title_contains` for films, `screen_contains` for screens.
+
+---
+
+## Running it automatically
+
+Every 10 minutes is plenty.
+
+**Windows:**
+
+```powershell
+schtasks /create /tn "finnkino-watch" /sc minute /mo 10 ^
+  /tr "python -m finnkino_watch.watch --config C:\path\to\config.yaml run"
+```
+
+**Linux/macOS:**
+
+```cron
+*/10 * * * * cd /path/to/finnkino_poller && python -m finnkino_watch.watch run
+```
+
+systemd files are in [deploy/](deploy/).
+
+It remembers what it already told you in `~/.finnkino_watch_state.json`, so you
+won't get the same alert twice. No database needed.
+
+---
+
+## Notifications
+
+Set up any of these under `notify:`:
+
+- **ntfy** — free, no account. Keep your topic name long and random, since
+  anyone who knows it can read your alerts.
+- **Telegram** — make a bot with [@BotFather](https://t.me/botfather).
+- **Email** — any SMTP server, e.g. a Gmail app password.
+
+---
+
+## How it works
+
+Finnkino's old public XML API is gone (every URL returns 404). This uses their
+current backend, which needs a token — but the site publishes that token in its
+own homepage, so no login is needed. Seat data comes back as JSON, so there's no
+browser automation or screen-scraping involved.
+
+Details: [API_NOTES.md](API_NOTES.md).
+
+---
+
+## Limits
+
+- It only reads. It tells you seats are free; you book them yourself.
+- It uses an undocumented API, so Finnkino could change it. `API_NOTES.md`
+  explains how to find the new endpoints if that happens.
+- Check every few minutes, not every few seconds.
+
+MIT licensed — see [LICENSE](LICENSE).
