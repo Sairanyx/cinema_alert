@@ -201,7 +201,9 @@ schtasks /create /tn "finnkino-watch" /sc minute /mo 10 ^
 */10 * * * * cd /path/to/finnkino_poller && python -m finnkino_watch.watch run
 ```
 
-systemd files are in [deploy/](deploy/).
+**Always on, for free:** see [deploy/HOSTING.md](deploy/HOSTING.md) for setting
+it up on a free Oracle Cloud server. (Your phone can't do this — iOS kills
+background apps, so it can only receive the alerts.)
 
 It remembers what it already told you in `~/.finnkino_watch_state.json`, so you
 won't get the same alert twice. No database needed.
