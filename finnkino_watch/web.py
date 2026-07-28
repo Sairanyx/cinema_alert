@@ -120,34 +120,16 @@ def api_shows():
     return jsonify(out)
 
 
-@app.route("/api/seats")
-def api_seats():
-    """Seat availability for one showtime."""
+@app.route("/api/seatmap")
+def api_seatmap():
+    """The drawable seating grid for one showtime, with live availability."""
     sid = request.args.get("showtime", "")
     if not sid:
         return jsonify({"error": "missing showtime"}), 400
     try:
-        avail = api().seat_availability(sid)
-        layout = api().seat_layout(sid)
+        return jsonify(api().seat_map(sid))
     except FinnkinoError as e:
         return _fail(e)
-
-    seats = []
-    for seat_id, status in avail.items():
-        info = layout.get(seat_id, {})
-        seats.append({
-            "id": seat_id,
-            "row": info.get("row", "?"),
-            "seat": info.get("seat", "?"),
-            "label": info.get("label", seat_id),
-            "type": info.get("type", "Normal"),
-            "free": status == "Available",
-        })
-    return jsonify({
-        "total": len(seats),
-        "free": sum(1 for s in seats if s["free"]),
-        "seats": seats,
-    })
 
 
 # --------------------------- config read/write ---------------------------
@@ -227,6 +209,30 @@ def test_notify():
     except Exception as e:
         return jsonify({"error": str(e)}), 502
     return jsonify({"ok": True})
+
+
+@app.route("/api/matching-shows", methods=["POST"])
+def matching_shows():
+    """Shows matching the current filters that have seats on sale now.
+
+    Used by the seat picker to offer a real screening to pick seats from.
+    """
+    from finnkino_watch.watch import Watch, scan_watch
+    d = request.get_json(silent=True) or {}
+    # Seat maps only exist for shows already on sale, so ignore any
+    # "next weekend" restriction and look at what's bookable today.
+    d = {**d}
+    d.pop("target_weekend", None)
+    d.setdefault("scan_days", 14)
+    try:
+        w = Watch.from_dict(d)
+    except SystemExit as e:
+        return jsonify({"error": str(e)}), 400
+    try:
+        hits, _ = scan_watch(api(), w)
+    except FinnkinoError as e:
+        return _fail(e)
+    return jsonify([{"id": s.id, "text": s.describe()} for s in hits[:40]])
 
 
 @app.route("/api/preview", methods=["POST"])
