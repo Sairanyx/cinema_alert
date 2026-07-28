@@ -11,3 +11,5 @@ seatwatch.yaml
 # Local state
 *state.json
 *.log
+
+.claude/
