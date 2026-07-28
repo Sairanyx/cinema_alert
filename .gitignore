@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+
+# Your personal configs — these hold notification topics/tokens.
+config.yaml
+seatwatch.yaml
+
+# Local state
+*state.json
+*.log
