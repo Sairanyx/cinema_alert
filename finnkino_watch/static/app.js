@@ -91,7 +91,9 @@ function buildWatch() {
   if (win === "next" || win === "this") {
     w.target_weekend = win;
   } else {
-    w.scan_days = parseInt(win, 10);
+    // Never send NaN/null — the field can be empty or hidden.
+    const n = parseInt(win, 10);
+    w.scan_days = Number.isFinite(n) ? n : 14;
   }
   return w;
 }
@@ -264,7 +266,18 @@ $("tabs").addEventListener("click", (e) => {
 function applyMode() {
   const cancelling = mode === "cancel";
   $("mapShowWrap").hidden = !cancelling;
-  $("window").closest("label").hidden = cancelling;
+
+  // Both modes need a date range — it decides which shows to watch. In
+  // cancellation mode a future weekend makes no sense though, since only
+  // shows already on sale have seats to free up.
+  const winSel = $("window");
+  [...winSel.options].forEach((o) => {
+    if (o.value === "next" || o.value === "this") o.hidden = cancelling;
+  });
+  if (cancelling && (winSel.value === "next" || winSel.value === "this")) {
+    winSel.value = "14";
+  }
+
   $("pickBtn").textContent = cancelling
     ? "Choose seats to watch"
     : "Choose where you'd like to sit";
