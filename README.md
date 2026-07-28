@@ -29,8 +29,25 @@ within minutes.
 Needs Python 3.9+.
 
 ```bash
-pip install -e .
+pip install -e ".[web]"
 ```
+
+### The easy way: use the web UI
+
+```bash
+finnkino-web
+```
+
+Open <http://localhost:8765> and fill in the form — cinema, screen, days, times,
+how many seats and whether they need to be together. It writes your config for
+you, and can send a test notification to check your phone is set up.
+
+To open it from your phone on the same wifi, use
+`finnkino-web --host 0.0.0.0`.
+
+Prefer editing files by hand? Carry on below.
+
+---
 
 ### 1. Find your cinema and screen
 

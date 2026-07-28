@@ -10,9 +10,13 @@ dependencies = [
     "PyYAML>=6.0",
 ]
 
+[project.optional-dependencies]
+web = ["Flask>=2.0"]
+
 [project.scripts]
 finnkino-watch = "finnkino_watch.watch:main"
 finnkino-seatwatch = "finnkino_watch.seatwatch:main"
+finnkino-web = "finnkino_watch.web:main"
 
 [build-system]
 requires = ["setuptools>=61"]
@@ -20,3 +24,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
 packages = ["finnkino_watch"]
+
+[tool.setuptools.package-data]
+finnkino_watch = ["static/*"]
