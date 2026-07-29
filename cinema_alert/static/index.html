@@ -8,32 +8,45 @@
 </head>
 <body>
 
-<header>
-  <h1>cinema<span>alert</span></h1>
-  <p class="sub">Get told when tickets appear. Currently supports Finnkino.</p>
+<!-- Ticket-stub hero -->
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Finnkino ticket watcher</p>
+    <h1>cinema<span>alert</span></h1>
+    <p class="sub">
+      Tickets go on sale about a week ahead and the good seats vanish fast.
+      This watches for you and pings your phone.
+    </p>
+  </div>
+  <div class="perf" aria-hidden="true"></div>
 </header>
-
-<nav class="tabs" id="tabs">
-  <button type="button" data-tab="sale" class="on">
-    <strong>New tickets on sale</strong>
-    <span>Tell me the moment a show opens for booking</span>
-  </button>
-  <button type="button" data-tab="cancel">
-    <strong>Cancellations</strong>
-    <span>Watch a show that's already selling for freed-up seats</span>
-  </button>
-</nav>
 
 <main>
 
-  <!-- ---------------- 1. What to watch ---------------- -->
+  <!-- ---------------- mode ---------------- -->
+  <section class="card" id="modeCard">
+    <h2><span class="step">1</span> What should I watch for?</h2>
+
+    <div class="tabs" id="tabs">
+      <button type="button" data-tab="sale" class="on">
+        <strong>New tickets</strong>
+        <span>Tell me the moment a show opens for booking</span>
+      </button>
+      <button type="button" data-tab="cancel">
+        <strong>Cancellations</strong>
+        <span>Watch a show that's already selling for freed-up seats</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ---------------- what ---------------- -->
   <section class="card">
-    <h2><span class="step">1</span> What do you want to see?</h2>
+    <h2><span class="step">2</span> Which film?</h2>
 
     <div class="grid">
       <label>
         Cinema
-        <select id="cinema"><option>Loading…</option></select>
+        <select id="cinema"><option value="">Loading…</option></select>
       </label>
 
       <label>
@@ -43,29 +56,27 @@
     </div>
 
     <label>
-      Film <span class="hint">optional — leave empty for any film</span>
-      <select id="film">
-        <option value="">Any film</option>
-      </select>
+      Film <span class="hint">optional</span>
+      <select id="film"><option value="">Any film</option></select>
     </label>
     <p class="subhint" id="filmHint"></p>
 
-    <label class="check" id="customFilmWrap">
+    <label class="check">
       <input id="customFilm" type="checkbox">
-      <span>Film not listed yet (type the name instead)</span>
+      <span>Not listed yet — let me type the name</span>
     </label>
 
     <label id="titleWrap" hidden>
       Film name
       <input id="title" type="text" placeholder="e.g. Odyssey" autocomplete="off">
-      <span class="hint">Matches any title containing this text, so a film
-        that isn't scheduled yet will still be caught.</span>
+      <span class="hint">Matches any title containing this text, so a film that
+        isn't scheduled yet will still be caught.</span>
     </label>
   </section>
 
-  <!-- ---------------- 2. When ---------------- -->
+  <!-- ---------------- when ---------------- -->
   <section class="card">
-    <h2><span class="step">2</span> When can you go?</h2>
+    <h2><span class="step">3</span> When can you go?</h2>
 
     <div class="days" id="days">
       <button type="button" data-day="mon">Mon</button>
@@ -76,33 +87,34 @@
       <button type="button" data-day="sat">Sat</button>
       <button type="button" data-day="sun">Sun</button>
     </div>
+    <p class="subhint">Leave all off for any day.</p>
 
     <div class="grid">
       <label>
         Starts after
-        <input id="earliest" type="time" value="">
+        <input id="earliest" type="time">
       </label>
       <label>
         Starts before
-        <input id="latest" type="time" value="">
+        <input id="latest" type="time">
       </label>
     </div>
 
     <label>
       How far ahead
       <select id="window">
-        <option value="next">Next weekend only</option>
-        <option value="this">This weekend only</option>
         <option value="14" selected>Any day in the next 2 weeks</option>
         <option value="7">Any day in the next week</option>
         <option value="31">Any day in the next month</option>
+        <option value="next">Next weekend only</option>
+        <option value="this">This weekend only</option>
       </select>
     </label>
   </section>
 
-  <!-- ---------------- 3. Seats ---------------- -->
+  <!-- ---------------- seats ---------------- -->
   <section class="card">
-    <h2><span class="step">3</span> Seats</h2>
+    <h2><span class="step">4</span> Seats</h2>
 
     <div class="grid">
       <label>
@@ -120,8 +132,8 @@
       <label>
         Seating
         <select id="together">
-          <option value="true" selected>Must be next to each other</option>
-          <option value="false">Anywhere in the room is fine</option>
+          <option value="true" selected>Next to each other</option>
+          <option value="false">Anywhere is fine</option>
         </select>
       </label>
     </div>
@@ -141,18 +153,13 @@
     </div>
 
     <div id="mapWrap" hidden>
-      <!-- Only relevant when watching a show that's already selling. -->
       <label id="mapShowWrap">
-        Showing seats for
+        Room
         <select id="mapShow"></select>
       </label>
 
       <p class="roominfo" id="roomInfo"></p>
-
-      <p class="note" id="mapHint">
-        Tap every seat you'd be happy with — pick as many as you like. Leave
-        empty and any seat will do.
-      </p>
+      <p class="note" id="mapHint"></p>
 
       <div class="quickpick">
         <button type="button" data-pick="all">Select all</button>
@@ -173,9 +180,9 @@
     </div>
   </section>
 
-  <!-- ---------------- 4. Notifications ---------------- -->
+  <!-- ---------------- alerts ---------------- -->
   <section class="card">
-    <h2><span class="step">4</span> Where should alerts go?</h2>
+    <h2><span class="step">5</span> Where should alerts go?</h2>
 
     <p class="note">
       Install the free <strong>ntfy</strong> app, then subscribe to the topic
@@ -186,7 +193,7 @@
       ntfy topic
       <span class="row">
         <input id="topic" type="text" placeholder="your-secret-topic">
-        <button type="button" id="dice" class="ghost" title="Generate a random topic">Random</button>
+        <button type="button" id="dice" class="ghost">Random</button>
       </span>
     </label>
 
@@ -194,9 +201,9 @@
     <span id="testResult" class="result"></span>
   </section>
 
-  <!-- ---------------- Preview + Save ---------------- -->
+  <!-- ---------------- save ---------------- -->
   <section class="card">
-    <h2>Check and save</h2>
+    <h2><span class="step">6</span> Check and save</h2>
     <div class="actions">
       <button type="button" id="previewBtn" class="ghost">Preview matches</button>
       <button type="button" id="saveBtn" class="primary">Save settings</button>
@@ -207,14 +214,19 @@
 
   <section class="card next" id="nextSteps" hidden>
     <h2>Now run it</h2>
-    <p>Settings saved to <code id="savedDir"></code>. Start the watcher with:</p>
+    <p class="note">Saved to <code id="savedDir"></code>. Start the watcher with:</p>
     <pre><code>python -m cinema_alert.watch run
 python -m cinema_alert.seatwatch run</code></pre>
-    <p class="note">To check automatically every 10 minutes, see
+    <p class="note">To check every 10 minutes automatically, see
       <strong>Running it automatically</strong> in the README.</p>
   </section>
 
 </main>
+
+<footer>
+  <p>Not affiliated with Finnkino. Reads their public site the same way a
+     browser does.</p>
+</footer>
 
 <script src="/app.js"></script>
 </body>
