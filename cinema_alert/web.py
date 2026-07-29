@@ -47,6 +47,18 @@ STATIC = Path(__file__).parent / "static"
 
 # --------------------------- pages ---------------------------
 
+@app.after_request
+def no_cache(resp):
+    """Don't let the browser cache the UI.
+
+    Editing the page and seeing the old version is a confusing failure that
+    looks like a broken app, so the few bytes saved by caching aren't worth it
+    for a local tool.
+    """
+    resp.headers["Cache-Control"] = "no-store, max-age=0"
+    return resp
+
+
 @app.route("/")
 def index():
     return send_from_directory(STATIC, "index.html")
