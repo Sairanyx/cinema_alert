@@ -70,7 +70,12 @@ function selectedDays() {
 function buildWatch() {
   const cinemaSel = $("cinema");
   const cinemaName = cinemaSel.options[cinemaSel.selectedIndex]?.textContent || "";
-  const screen = $("screen").value;
+  // Read the visible text, not just .value — if the list is still loading the
+  // value can be blank while a screen is plainly shown as selected.
+  const screenSel = $("screen");
+  const screen = screenSel.value
+    || (screenSel.selectedIndex > 0
+        ? screenSel.options[screenSel.selectedIndex].textContent.trim() : "");
   const title = $("title").value.trim();
   const days = selectedDays();
   const win = $("window").value;
@@ -265,7 +270,11 @@ $("tabs").addEventListener("click", (e) => {
 
 function applyMode() {
   const cancelling = mode === "cancel";
-  $("mapShowWrap").hidden = !cancelling;
+  // Both modes need the picker, but they mean different things: which ROOM
+  // (on sale) vs which SCREENING (cancellations).
+  $("mapShowWrap").hidden = false;
+  $("mapShowWrap").childNodes[0].nodeValue =
+    cancelling ? "Showing seats for " : "Room ";
 
   // Both modes need a date range — it decides which shows to watch. In
   // cancellation mode a future weekend makes no sense though, since only
@@ -318,12 +327,29 @@ async function loadMapShows() {
       return;
     }
     sel.innerHTML = "";
-    shows.forEach((s) => {
-      const o = document.createElement("option");
-      o.value = s.id;
-      o.textContent = s.text;
-      sel.appendChild(o);
-    });
+    if (mode === "sale") {
+      // We only need the ROOM here, not a screening — the layout is the same
+      // whichever showing you look at. Offer one entry per screen so it reads
+      // as "which room", not "which date".
+      const seen = new Map();
+      shows.forEach((s) => {
+        const room = (s.text.match(/\[([^|\]]+)/) || [, "Screen"])[1].trim();
+        if (!seen.has(room)) seen.set(room, s.id);
+      });
+      seen.forEach((id, room) => {
+        const o = document.createElement("option");
+        o.value = id;
+        o.textContent = room;
+        sel.appendChild(o);
+      });
+    } else {
+      shows.forEach((s) => {
+        const o = document.createElement("option");
+        o.value = s.id;
+        o.textContent = s.text;
+        sel.appendChild(o);
+      });
+    }
     await drawMap(sel.value);
   } catch (e) {
     sel.innerHTML = `<option value="">Couldn't load shows</option>`;
@@ -368,8 +394,8 @@ async function drawMap(showtimeId) {
     : cancelling
       ? "Tap the seats you want. Taken seats are worth picking too — those are "
         + "the ones that can free up."
-      : "Tap where you'd like to sit. Nothing is on sale yet, so this is just "
-        + "the shape of the room.";
+      : "Tap or drag across the seats you'd like. Nothing is on sale yet, so "
+        + "this is just the shape of the room.";
 
   // The legend only makes sense when occupancy is shown.
   $("legend").innerHTML = cancelling
@@ -377,7 +403,8 @@ async function drawMap(showtimeId) {
        <span><i class="sw taken"></i> taken</span>
        <span><i class="sw want"></i> you want</span>
        <span><i class="sw acc"></i> wheelchair</span>`
-    : `<span><i class="sw want"></i> you want</span>
+    : `<span><i class="sw plain"></i> seat</span>
+       <span><i class="sw want"></i> you want</span>
        <span><i class="sw acc"></i> wheelchair</span>`;
 
   data.areas.forEach((area) => {
@@ -419,10 +446,10 @@ async function drawMap(showtimeId) {
         const isAcc = /wheelchair/i.test(seat.type);
         const label = `${seat.row}-${seat.label}`;
 
-        // In "sale" mode nothing is bookable yet, so drawing seats as
-        // free/taken would be misleading — show them all as plain seats.
-        const showFree = !cancelling || seat.free;
-        el.className = "seat" + (showFree ? " free" : "") + (isAcc ? " acc" : "");
+        // In "sale" mode nothing is bookable yet, so green/grey would imply a
+        // free/taken split that doesn't exist. Seats stay neutral until picked.
+        const state = cancelling ? (seat.free ? " free" : "") : " plain";
+        el.className = "seat" + state + (isAcc ? " acc" : "");
         el.title = `Row ${seat.row}, seat ${seat.label}`
                  + (isAcc ? " (wheelchair space)" : "")
                  + (cancelling ? (seat.free ? " — free now" : " — taken") : "");
@@ -432,15 +459,61 @@ async function drawMap(showtimeId) {
         }
         // Every seat is selectable: in cancellation mode the taken ones are
         // precisely what you want to be told about.
-        el.addEventListener("click", () => toggleSeat(label, el));
+        el.addEventListener("click", () => { if (!dragged) toggleSeat(label, el); });
+
+        // Drag across seats to select a block. mousedown decides whether the
+        // drag adds or removes, so dragging over chosen seats clears them.
+        el.addEventListener("mousedown", (ev) => {
+          ev.preventDefault();
+          dragging = true;
+          dragged = false;
+          dragAdding = !chosenSeats.has(label);
+          applyDrag(label, el);
+        });
+        el.addEventListener("mouseenter", () => {
+          if (dragging) { dragged = true; applyDrag(label, el); }
+        });
         line.appendChild(el);
       }
       box.appendChild(line);
     });
   });
 
+  fitMap();
   updatePickSummary();
 }
+
+/* Shrink the seats so the widest row fits the card — no sideways scrolling. */
+function fitMap() {
+  const box = $("seatmap");
+  if (!lastMap) return;
+  const cols = Math.max(...lastMap.areas.map((a) => a.columns || 0), 1);
+  const avail = box.clientWidth - 30;           // leave room for row labels
+  const gap = 2;
+  let size = Math.floor((avail - cols * gap) / cols);
+  size = Math.max(6, Math.min(size, 18));       // stay tappable, never huge
+  box.style.setProperty("--seat", `${size}px`);
+  box.style.setProperty("--gap", `${gap}px`);
+}
+
+window.addEventListener("resize", fitMap);
+
+let dragging = false;    // mouse is down inside the map
+let dragged = false;     // it moved, so the click that follows isn't a tap
+let dragAdding = true;   // this drag is selecting rather than clearing
+
+function applyDrag(label, el) {
+  if (rowMode) return;
+  if (dragAdding) { chosenSeats.add(label); el.classList.add("want"); }
+  else { chosenSeats.delete(label); el.classList.remove("want"); }
+  updatePickSummary();
+}
+
+// A drag can end anywhere, so listen on the whole document.
+document.addEventListener("mouseup", () => {
+  dragging = false;
+  setTimeout(() => { dragged = false; }, 0);   // let the click fire first
+});
 
 function toggleSeat(label, el) {
   if (rowMode) return;

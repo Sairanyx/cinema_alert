@@ -258,33 +258,41 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   text-align: center;
 }
 
+/* The whole map scales to fit the card — never scrolls sideways.
+   --seat is set from JS based on how many columns the room has. */
 .seatmap {
-  overflow-x: auto;
   padding: .4rem 0 .2rem;
+  --seat: 15px;
+  --gap: 2px;
+  user-select: none;          /* so drag-select doesn't highlight text */
+  touch-action: pan-y;
 }
 
 .seatrow {
   display: flex;
   align-items: center;
-  gap: 3px;
-  margin-bottom: 3px;
+  gap: var(--gap);
+  margin-bottom: var(--gap);
   width: max-content;
+  max-width: 100%;
   margin-inline: auto;
 }
 
 .rowlabel {
-  width: 1.6rem;
+  width: 1.5rem;
   flex: none;
   color: var(--muted);
-  font-size: .68rem;
+  font-size: .65rem;
   text-align: right;
   padding-right: .25rem;
   font-variant-numeric: tabular-nums;
+  background: none;
+  border: none;
 }
 
 .seat {
-  width: 15px;
-  height: 15px;
+  width: var(--seat);
+  height: var(--seat);
   flex: none;
   border: none;
   border-radius: 3px 3px 2px 2px;
@@ -298,14 +306,26 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   cursor: pointer;
 }
 .seat.free:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
-.seat.want { background: var(--accent); }
+
+/* "Pick a seat" mode: nothing is on sale, so seats are neutral until chosen. */
+.seat.plain {
+  background: #c9c9d2;
+  cursor: pointer;
+}
+.seat.plain:hover { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.seat.want {
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
 .seat.acc { background: #7fb3e0; }
-.seat.gap { background: none; }
+.seat.gap { background: none; cursor: default; }
 
 @media (prefers-color-scheme: dark) {
   .seat { background: #33333d; }
-  .seat.free { background: #3f8f60; }
-  .seat.acc  { background: #3c6f9e; }
+  .seat.free  { background: #3f8f60; }
+  .seat.plain { background: #4a4a57; }
+  .seat.acc   { background: #3c6f9e; }
 }
 
 /* ---------------- mode tabs ---------------- */
@@ -384,10 +404,12 @@ code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   display: inline-block;
 }
 .sw.free  { background: #9fd8b4; }
+.sw.plain { background: #c9c9d2; }
 .sw.taken { background: var(--line); }
 .sw.want  { background: var(--accent); }
 .sw.acc   { background: #7fb3e0; }
 @media (prefers-color-scheme: dark) {
-  .sw.free { background: #3f8f60; }
-  .sw.acc  { background: #3c6f9e; }
+  .sw.free  { background: #3f8f60; }
+  .sw.plain { background: #4a4a57; }
+  .sw.acc   { background: #3c6f9e; }
 }
