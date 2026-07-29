@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-finnkino-watch: get notified when specific Finnkino screenings go on sale.
+cinema-alert: get notified when specific Finnkino screenings go on sale.
 
 Finnkino releases tickets in a rolling window (typically ~1 week ahead). This
 polls the current Vista API and notifies you the moment NEW screenings appear
@@ -9,10 +9,10 @@ start time, date window — so you can book while every seat is still open.
 
 De-duplicates against a state file, so you're only told about genuinely new shows.
 
-    finnkino-watch cinemas                 # list cinemas
-    finnkino-watch screens "Itis"          # list screens at a cinema
-    finnkino-watch run --dry-run -v        # see what matches, notify nobody
-    finnkino-watch run                     # the real thing (from cron)
+    cinema-alert cinemas                 # list cinemas
+    cinema-alert screens "Itis"          # list screens at a cinema
+    cinema-alert run --dry-run -v        # see what matches, notify nobody
+    cinema-alert run                     # the real thing (from cron)
 """
 
 from __future__ import annotations
@@ -26,9 +26,9 @@ from pathlib import Path
 
 import yaml
 
-from finnkino_watch.api import FinnkinoAPI, FinnkinoError, Showtime
+from cinema_alert.api import FinnkinoAPI, FinnkinoError, Showtime
 
-DEFAULT_STATE = Path.home() / ".finnkino_watch_state.json"
+DEFAULT_STATE = Path.home() / ".cinema_alert_state.json"
 WEEKDAY_MAP = {"mon": 0, "tue": 1, "wed": 2, "thu": 3,
                "fri": 4, "sat": 5, "sun": 6}
 
@@ -337,7 +337,7 @@ def cmd_run(args) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="finnkino-watch",
+        prog="cinema-alert",
         description="Notify when Finnkino screenings go on sale.")
     p.add_argument("--config", default="config.yaml")
     p.add_argument("--state", default=str(DEFAULT_STATE))

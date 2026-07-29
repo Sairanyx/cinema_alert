@@ -1,13 +1,18 @@
-# finnkino-watch
+# cinema-alert
 
-Get a phone notification when Finnkino tickets you want become available.
+Get a phone notification when cinema tickets you want become available.
+
+> **Not affiliated with, endorsed by, or connected to Finnkino.** This is an
+> independent hobby project that reads Finnkino's public website the same way a
+> browser does. "Finnkino" is their trademark and is used here only to say which
+> cinemas the tool currently supports.
 
 Two tools:
 
 | Tool | What it does |
 |---|---|
-| `finnkino-watch` | Tells you when a screening **goes on sale**. |
-| `finnkino-seatwatch` | Tells you when **seats free up** (cancellations). |
+| `cinema-alert` | Tells you when a screening **goes on sale**. |
+| `cinema-alert-seats` | Tells you when **seats free up** (cancellations). |
 
 Works with any Finnkino cinema in Finland.
 
@@ -35,7 +40,7 @@ pip install -e ".[web]"
 ### The easy way: use the web UI
 
 ```bash
-finnkino-web
+cinema-alert-web
 ```
 
 Open <http://localhost:8765> and fill in the form — cinema, screen, days, times,
@@ -47,7 +52,7 @@ seats you'd accept. The layout comes from Finnkino, so it matches the real room
 — aisles, sofa seats and all.
 
 To open it from your phone on the same wifi, use
-`finnkino-web --host 0.0.0.0`.
+`cinema-alert-web --host 0.0.0.0`.
 
 Prefer editing files by hand? Carry on below.
 
@@ -56,8 +61,8 @@ Prefer editing files by hand? Carry on below.
 ### 1. Find your cinema and screen
 
 ```bash
-finnkino-watch cinemas
-finnkino-watch screens "Itis"
+cinema-alert cinemas
+cinema-alert screens "Itis"
 ```
 
 ```
@@ -70,7 +75,7 @@ Screens at Itis Helsinki (1162):
 ### 2. Check what's playing
 
 ```bash
-finnkino-watch shows "Itis" --screen IMAX
+cinema-alert shows "Itis" --screen IMAX
 ```
 
 ```
@@ -107,7 +112,7 @@ notify:
 ### 5. Try it
 
 ```bash
-finnkino-watch run --dry-run -v
+cinema-alert run --dry-run -v
 ```
 
 `--dry-run` shows what it found without notifying anyone.
@@ -137,8 +142,8 @@ shows:
 See a show's seat map:
 
 ```bash
-finnkino-seatwatch shows "Itis" --screen IMAX   # get the show id
-finnkino-seatwatch seats 1162-7942
+cinema-alert-seats shows "Itis" --screen IMAX   # get the show id
+cinema-alert-seats seats 1162-7942
 ```
 
 ```
@@ -195,21 +200,21 @@ Every 10 minutes is plenty.
 **Windows:**
 
 ```powershell
-schtasks /create /tn "finnkino-watch" /sc minute /mo 10 ^
-  /tr "python -m finnkino_watch.watch --config C:\path\to\config.yaml run"
+schtasks /create /tn "cinema-alert" /sc minute /mo 10 ^
+  /tr "python -m cinema_alert.watch --config C:\path\to\config.yaml run"
 ```
 
 **Linux/macOS:**
 
 ```cron
-*/10 * * * * cd /path/to/finnkino_poller && python -m finnkino_watch.watch run
+*/10 * * * * cd /path/to/finnkino_poller && python -m cinema_alert.watch run
 ```
 
 **Always on, for free:** see [deploy/HOSTING.md](deploy/HOSTING.md) for setting
 it up on a free Oracle Cloud server. (Your phone can't do this — iOS kills
 background apps, so it can only receive the alerts.)
 
-It remembers what it already told you in `~/.finnkino_watch_state.json`, so you
+It remembers what it already told you in `~/.cinema_alert_state.json`, so you
 won't get the same alert twice. No database needed.
 
 ---

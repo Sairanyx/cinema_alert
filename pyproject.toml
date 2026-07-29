@@ -1,5 +1,5 @@
 [project]
-name = "finnkino-watch"
+name = "cinema-alert"
 version = "0.1.0"
 description = "Get notified when Finnkino screenings go on sale or seats free up."
 readme = "README.md"
@@ -14,16 +14,16 @@ dependencies = [
 web = ["Flask>=2.0"]
 
 [project.scripts]
-finnkino-watch = "finnkino_watch.watch:main"
-finnkino-seatwatch = "finnkino_watch.seatwatch:main"
-finnkino-web = "finnkino_watch.web:main"
+cinema-alert = "cinema_alert.watch:main"
+cinema-alert-seats = "cinema_alert.seatwatch:main"
+cinema-alert-web = "cinema_alert.web:main"
 
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["finnkino_watch"]
+packages = ["cinema_alert"]
 
 [tool.setuptools.package-data]
-finnkino_watch = ["static/*"]
+cinema_alert = ["static/*"]

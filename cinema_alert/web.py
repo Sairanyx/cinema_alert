@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-finnkino-web: a small local web UI for setting up watches.
+cinema-alert-web: a small local web UI for setting up watches.
 
 Start it, open the page, pick your cinema / screen / film / days / seats, and it
 writes config.yaml and seatwatch.yaml for you. No YAML editing required.
 
-    finnkino-web
+    cinema-alert-web
     -> open http://localhost:8765
 
 It binds to localhost only by default, so it isn't exposed to your network.
@@ -22,7 +22,7 @@ from pathlib import Path
 import yaml
 from flask import Flask, jsonify, request, send_from_directory
 
-from finnkino_watch.api import FinnkinoAPI, FinnkinoError
+from cinema_alert.api import FinnkinoAPI, FinnkinoError
 
 app = Flask(__name__, static_folder=None)
 
@@ -57,6 +57,8 @@ def appjs():
     return send_from_directory(STATIC, "app.js")
 
 
+
+
 @app.route("/style.css")
 def stylecss():
     return send_from_directory(STATIC, "style.css")
@@ -86,6 +88,45 @@ def api_screens():
         return jsonify(api().screens_at(site))
     except FinnkinoError as e:
         return _fail(e)
+
+
+@app.route("/api/films")
+def api_films():
+    """Distinct films playing at a cinema, for the film picker.
+
+    Optionally narrowed to one screen, so choosing IMAX only offers the
+    films actually showing on IMAX.
+    """
+    site = request.args.get("site", "")
+    screen = (request.args.get("screen") or "").lower()
+    if not site:
+        return jsonify({"error": "missing site"}), 400
+    try:
+        days = max(1, min(int(request.args.get("days", 14)), 31))
+    except ValueError:
+        days = 14
+
+    today = dt.date.today()
+    films: dict[str, dict] = {}
+    try:
+        for i in range(days):
+            for s in api().showtimes(site, today + dt.timedelta(days=i)):
+                if screen and screen not in s.screen_name.lower():
+                    continue
+                if not s.film_title:
+                    continue
+                f = films.setdefault(s.film_title,
+                                     {"title": s.film_title, "count": 0,
+                                      "screens": set()})
+                f["count"] += 1
+                f["screens"].add(s.screen_name)
+    except FinnkinoError as e:
+        return _fail(e)
+
+    out = [{"title": f["title"], "count": f["count"],
+            "screens": sorted(f["screens"])} for f in films.values()]
+    out.sort(key=lambda f: f["title"].lower())
+    return jsonify(out)
 
 
 @app.route("/api/shows")
@@ -168,8 +209,8 @@ def save_config():
 
     # Validate by round-tripping through the real config parsers, so the UI
     # can't write something the watcher would choke on.
-    from finnkino_watch.watch import Watch
-    from finnkino_watch.seatwatch import SeatWatch
+    from cinema_alert.watch import Watch
+    from cinema_alert.seatwatch import SeatWatch
     try:
         for w in watches:
             Watch.from_dict(w)
@@ -198,12 +239,12 @@ def save_config():
 @app.route("/api/test-notify", methods=["POST"])
 def test_notify():
     """Send a test notification so you can confirm your phone gets it."""
-    from finnkino_watch.watch import notify_all
+    from cinema_alert.watch import notify_all
     notify = (request.get_json(silent=True) or {}).get("notify") or {}
     if not notify:
         return jsonify({"error": "No notification settings given."}), 400
     try:
-        notify_all(notify, "finnkino-watch test",
+        notify_all(notify, "cinema-alert test",
                    "If you can read this on your phone, notifications work.",
                    "https://www.finnkino.fi/")
     except Exception as e:
@@ -217,7 +258,7 @@ def matching_shows():
 
     Used by the seat picker to offer a real screening to pick seats from.
     """
-    from finnkino_watch.watch import Watch, scan_watch
+    from cinema_alert.watch import Watch, scan_watch
     d = request.get_json(silent=True) or {}
     # Seat maps only exist for shows already on sale, so ignore any
     # "next weekend" restriction and look at what's bookable today.
@@ -238,7 +279,7 @@ def matching_shows():
 @app.route("/api/preview", methods=["POST"])
 def preview():
     """Show which screenings a watch would match right now."""
-    from finnkino_watch.watch import Watch, scan_watch
+    from cinema_alert.watch import Watch, scan_watch
     d = request.get_json(silent=True) or {}
     try:
         w = Watch.from_dict(d)
@@ -261,7 +302,7 @@ def preview():
 def main(argv=None) -> None:
     global CONFIG_DIR
     p = argparse.ArgumentParser(
-        prog="finnkino-web",
+        prog="cinema-alert-web",
         description="Web UI for setting up Finnkino watches.")
     p.add_argument("--host", default="127.0.0.1",
                    help="0.0.0.0 to allow phones on your wifi (default: localhost)")

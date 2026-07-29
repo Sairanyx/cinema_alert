@@ -33,18 +33,18 @@ ssh -i /path/to/your-key.key ubuntu@YOUR_SERVER_IP
 
 ```bash
 sudo apt update && sudo apt install -y python3-pip git
-git clone https://github.com/Sairanyx/finnkino_watch.git
-cd finnkino_watch
+git clone https://github.com/Sairanyx/cinema_alert.git
+cd cinema_alert
 pip3 install -e .
 ```
 
 ### 4. Configure
 
-Easiest is to set it up locally with `finnkino-web`, then copy the files over:
+Easiest is to set it up locally with `cinema-alert-web`, then copy the files over:
 
 ```bash
 # run this on your laptop, not the server
-scp -i your-key.key config.yaml seatwatch.yaml ubuntu@YOUR_SERVER_IP:~/finnkino_watch/
+scp -i your-key.key config.yaml seatwatch.yaml ubuntu@YOUR_SERVER_IP:~/cinema_alert/
 ```
 
 Or write them on the server with `nano config.yaml`, using
@@ -53,7 +53,7 @@ Or write them on the server with `nano config.yaml`, using
 Check it works:
 
 ```bash
-python3 -m finnkino_watch.watch run --dry-run -v
+python3 -m cinema_alert.watch run --dry-run -v
 ```
 
 ### 5. Run it every 10 minutes
@@ -65,8 +65,8 @@ crontab -e
 Add:
 
 ```cron
-*/10 * * * * cd ~/finnkino_watch && /usr/bin/python3 -m finnkino_watch.watch run >> ~/watch.log 2>&1
-*/10 * * * * cd ~/finnkino_watch && /usr/bin/python3 -m finnkino_watch.seatwatch run >> ~/seat.log 2>&1
+*/10 * * * * cd ~/cinema_alert && /usr/bin/python3 -m cinema_alert.watch run >> ~/watch.log 2>&1
+*/10 * * * * cd ~/cinema_alert && /usr/bin/python3 -m cinema_alert.seatwatch run >> ~/seat.log 2>&1
 ```
 
 That's it. Check `~/watch.log` if you're unsure it's running.
@@ -75,8 +75,8 @@ Alternatively use the systemd units in this folder:
 
 ```bash
 mkdir -p ~/.config/systemd/user
-cp deploy/finnkino-watch.* ~/.config/systemd/user/
-systemctl --user enable --now finnkino-watch.timer
+cp deploy/cinema-alert.* ~/.config/systemd/user/
+systemctl --user enable --now cinema-alert.timer
 systemctl --user list-timers          # confirm it's scheduled
 loginctl enable-linger $USER          # keep running after you log out
 ```
@@ -113,5 +113,5 @@ database to work around it. On a normal VM a small local file is enough.
   `config.yaml` is gitignored for that reason — don't commit it.
 - **Don't poll faster than a few minutes.** Every check hits Finnkino's servers.
   10 minutes is plenty to beat other people to a cancellation.
-- **State lives in `~/.finnkino_watch_state.json`.** Delete it to be re-alerted
+- **State lives in `~/.cinema_alert_state.json`.** Delete it to be re-alerted
   about everything from scratch.

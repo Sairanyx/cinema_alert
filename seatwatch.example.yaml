@@ -1,4 +1,4 @@
-# finnkino-seatwatch — notify me when SEATS FREE UP (cancellations)
+# cinema-alert-seats — notify me when SEATS FREE UP (cancellations)
 # -----------------------------------------------------------------
 # Copy to seatwatch.yaml and edit.
 #
@@ -6,8 +6,8 @@
 # weekday / time), then optionally say which seats you'd accept.
 #
 # Discover values with:
-#   finnkino-seatwatch shows "Itis" --screen IMAX   # showtimes + ids
-#   finnkino-seatwatch seats 1162-9490              # seat map for one show
+#   cinema-alert-seats shows "Itis" --screen IMAX   # showtimes + ids
+#   cinema-alert-seats seats 1162-9490              # seat map for one show
 
 shows:
   # ---- Watch every IMAX weekend show for any cancellation ----
