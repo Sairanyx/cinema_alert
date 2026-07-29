@@ -1,4 +1,4 @@
-/* finnkino-watch UI.
+/* cinema-alert UI.
  *
  * The browser never talks to Finnkino directly (the browser would block it).
  * It asks our own Python server, which does the real calls.
@@ -19,15 +19,14 @@ async function loadCinemas() {
   const sel = $("cinema");
   try {
     const list = await api("/api/cinemas");
-    sel.innerHTML = "";
+    // Start with nothing chosen — the user picks, we don't assume.
+    sel.innerHTML = `<option value="">Choose a cinema…</option>`;
     list.forEach((c) => {
       const o = document.createElement("option");
       o.value = c.id;
       o.textContent = c.name;
-      if (/itis/i.test(c.name)) o.selected = true;
       sel.appendChild(o);
     });
-    await loadScreens();
   } catch (e) {
     sel.innerHTML = `<option>Couldn't load cinemas</option>`;
     setStatus(e.message, true);
@@ -37,7 +36,11 @@ async function loadCinemas() {
 async function loadScreens() {
   const sel = $("screen");
   const site = $("cinema").value;
-  if (!site) return;
+  if (!site) {
+    sel.innerHTML = `<option value="">Any screen</option>`;
+    return;
+  }
+  const keep = sel.value;
   sel.innerHTML = `<option value="">Loading…</option>`;
   try {
     const screens = await api(`/api/screens?site=${encodeURIComponent(site)}`);
@@ -46,12 +49,57 @@ async function loadScreens() {
       const o = document.createElement("option");
       o.value = s;
       o.textContent = s;
+      if (s === keep) o.selected = true;
       sel.appendChild(o);
     });
   } catch {
     sel.innerHTML = `<option value="">Any screen</option>`;
   }
 }
+
+/* Films currently scheduled at this cinema (and screen, if chosen), so you
+   pick from a list instead of guessing the exact title. */
+async function loadFilms() {
+  const sel = $("film");
+  const site = $("cinema").value;
+  if (!site) {
+    sel.innerHTML = `<option value="">Any film</option>`;
+    $("filmHint").textContent = "";
+    return;
+  }
+  const keep = sel.value;
+  sel.innerHTML = `<option value="">Loading…</option>`;
+  try {
+    const screen = $("screen").value;
+    const q = `/api/films?site=${encodeURIComponent(site)}`
+            + (screen ? `&screen=${encodeURIComponent(screen)}` : "");
+    const films = await api(q);
+    sel.innerHTML = `<option value="">Any film</option>`;
+    films.forEach((f) => {
+      const o = document.createElement("option");
+      o.value = f.title;
+      o.textContent = `${f.title}  (${f.count} showing${f.count > 1 ? "s" : ""})`;
+      if (f.title === keep) o.selected = true;
+      sel.appendChild(o);
+    });
+
+    // A short list is usually because a screen is selected — say so, otherwise
+    // it looks like films are missing.
+    const hint = $("filmHint");
+    hint.textContent = screen
+      ? `${films.length} film${films.length === 1 ? "" : "s"} on ${screen}. `
+        + `Choose “Any screen” to see everything at this cinema.`
+      : `${films.length} films showing in the next 2 weeks.`;
+  } catch {
+    sel.innerHTML = `<option value="">Any film</option>`;
+  }
+}
+
+$("customFilm").addEventListener("change", (e) => {
+  $("titleWrap").hidden = !e.target.checked;
+  $("film").closest("label").hidden = e.target.checked;
+  if (!e.target.checked) $("title").value = "";
+});
 
 // ---------------- day toggles ----------------
 
@@ -76,7 +124,10 @@ function buildWatch() {
   const screen = screenSel.value
     || (screenSel.selectedIndex > 0
         ? screenSel.options[screenSel.selectedIndex].textContent.trim() : "");
-  const title = $("title").value.trim();
+  // Either the picked film, or a typed one for something not yet scheduled.
+  const title = $("customFilm").checked
+    ? $("title").value.trim()
+    : $("film").value.trim();
   const days = selectedDays();
   const win = $("window").value;
 
@@ -155,7 +206,12 @@ function setStatus(msg, isError) {
   el.className = "status " + (isError ? "err" : "ok");
 }
 
-$("cinema").addEventListener("change", loadScreens);
+$("cinema").addEventListener("change", async () => {
+  await loadScreens();
+  await loadFilms();
+});
+// Narrowing to a screen changes which films are on offer.
+$("screen").addEventListener("change", loadFilms);
 
 $("dice").addEventListener("click", () => {
   const rand = Math.random().toString(36).slice(2, 10);
@@ -186,7 +242,15 @@ $("testBtn").addEventListener("click", async () => {
   }
 });
 
+/* Nothing is preselected, so check the essentials before acting. */
+function needsCinema() {
+  if ($("cinema").value) return false;
+  setStatus("Pick a cinema first.", true);
+  return true;
+}
+
 $("previewBtn").addEventListener("click", async () => {
+  if (needsCinema()) return;
   const box = $("preview");
   box.innerHTML = "";
   setStatus("Checking what's on sale right now…");
@@ -216,6 +280,11 @@ $("previewBtn").addEventListener("click", async () => {
 });
 
 $("saveBtn").addEventListener("click", async () => {
+  if (needsCinema()) return;
+  if (!$("topic").value.trim()) {
+    setStatus("Add an ntfy topic so alerts have somewhere to go.", true);
+    return;
+  }
   const btn = $("saveBtn");
   btn.disabled = true;
   setStatus("Saving…");
@@ -299,6 +368,7 @@ function applyMode() {
 $("pickBtn").addEventListener("click", async () => {
   const wrap = $("mapWrap");
   if (!wrap.hidden) { wrap.hidden = true; return; }
+  if (needsCinema()) return;
   wrap.hidden = false;
   await refreshMap();
 });
@@ -357,7 +427,7 @@ async function loadMapShows() {
     const stale = /404|not found/i.test(e.message);
     setStatus(stale
       ? "The server is running an older version. Stop it (Ctrl+C) and run " +
-        "finnkino-web again, then reload this page."
+        "cinema-alert-web again, then reload this page."
       : e.message, true);
   }
 }
@@ -383,11 +453,18 @@ async function drawMap(showtimeId) {
   const areaNames = data.areas.map((a) => a.name).join(", ");
   const rowCount = data.areas.reduce((n, a) => n + a.rows.length, 0);
 
-  // We know the room from the cinema + screen, so say so.
+  // Wheelchair spaces are counted separately — Finnkino advertises the
+  // regular seat count, so showing only the total looks wrong otherwise.
+  const acc = data.areas
+    .flatMap((a) => a.rows).flatMap((r) => r.seats)
+    .filter((s) => /wheelchair/i.test(s.type)).length;
+  const seatText = acc
+    ? `${data.total - acc} seats + ${acc} wheelchair spaces`
+    : `${data.total} seats`;
+
   $("roomInfo").textContent = cancelling
-    ? `${areaNames} — ${data.total} seats, ${rowCount} rows. `
-      + `${data.free} free right now.`
-    : `${areaNames} — ${data.total} seats, ${rowCount} rows.`;
+    ? `${areaNames} — ${seatText}, ${rowCount} rows. ${data.free} free right now.`
+    : `${areaNames} — ${seatText}, ${rowCount} rows.`;
 
   $("mapHint").textContent = rowMode
     ? "Tap a row number to pick that whole row."
@@ -651,7 +728,21 @@ async function restore() {
         if (o.value.toLowerCase() === want) o.selected = true;
       });
     }
-    if (w.title_contains?.length) $("title").value = w.title_contains[0];
+    if (w.title_contains?.length) {
+      await loadFilms();
+      const want = w.title_contains[0].toLowerCase();
+      const match = [...$("film").options]
+        .find((o) => o.value.toLowerCase() === want);
+      if (match) {
+        match.selected = true;
+      } else {
+        // Saved a film that isn't currently scheduled — keep it as free text.
+        $("customFilm").checked = true;
+        $("titleWrap").hidden = false;
+        $("film").closest("label").hidden = true;
+        $("title").value = w.title_contains[0];
+      }
+    }
     if (w.earliest_start) $("earliest").value = w.earliest_start;
     if (w.latest_start) $("latest").value = w.latest_start;
 
@@ -678,6 +769,7 @@ async function restore() {
 
 (async function init() {
   await loadCinemas();
+  await loadFilms();
   await restore();
   applyMode();
 })();

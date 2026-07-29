@@ -1,5 +1,5 @@
 [Unit]
-Description=Run finnkino-watch every 10 minutes
+Description=Run cinema-alert every 10 minutes
 
 [Timer]
 OnBootSec=2min

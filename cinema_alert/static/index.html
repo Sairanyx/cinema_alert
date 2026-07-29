@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>finnkino-watch</title>
+  <title>cinema-alert</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 
 <header>
-  <h1>finnkino<span>watch</span></h1>
-  <p class="sub">Get told when tickets appear.</p>
+  <h1>cinema<span>alert</span></h1>
+  <p class="sub">Get told when tickets appear. Currently supports Finnkino.</p>
 </header>
 
 <nav class="tabs" id="tabs">
@@ -44,7 +44,22 @@
 
     <label>
       Film <span class="hint">optional — leave empty for any film</span>
+      <select id="film">
+        <option value="">Any film</option>
+      </select>
+    </label>
+    <p class="subhint" id="filmHint"></p>
+
+    <label class="check" id="customFilmWrap">
+      <input id="customFilm" type="checkbox">
+      <span>Film not listed yet (type the name instead)</span>
+    </label>
+
+    <label id="titleWrap" hidden>
+      Film name
       <input id="title" type="text" placeholder="e.g. Odyssey" autocomplete="off">
+      <span class="hint">Matches any title containing this text, so a film
+        that isn't scheduled yet will still be caught.</span>
     </label>
   </section>
 
@@ -57,9 +72,9 @@
       <button type="button" data-day="tue">Tue</button>
       <button type="button" data-day="wed">Wed</button>
       <button type="button" data-day="thu">Thu</button>
-      <button type="button" data-day="fri" class="on">Fri</button>
-      <button type="button" data-day="sat" class="on">Sat</button>
-      <button type="button" data-day="sun" class="on">Sun</button>
+      <button type="button" data-day="fri">Fri</button>
+      <button type="button" data-day="sat">Sat</button>
+      <button type="button" data-day="sun">Sun</button>
     </div>
 
     <div class="grid">
@@ -69,7 +84,7 @@
       </label>
       <label>
         Starts before
-        <input id="latest" type="time" value="19:00">
+        <input id="latest" type="time" value="">
       </label>
     </div>
 
@@ -193,8 +208,8 @@
   <section class="card next" id="nextSteps" hidden>
     <h2>Now run it</h2>
     <p>Settings saved to <code id="savedDir"></code>. Start the watcher with:</p>
-    <pre><code>python -m finnkino_watch.watch run
-python -m finnkino_watch.seatwatch run</code></pre>
+    <pre><code>python -m cinema_alert.watch run
+python -m cinema_alert.seatwatch run</code></pre>
     <p class="note">To check automatically every 10 minutes, see
       <strong>Running it automatically</strong> in the README.</p>
   </section>

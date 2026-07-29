@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-finnkino-seatwatch: watch specific screenings for seats freeing up.
+cinema-alert-seats: watch specific screenings for seats freeing up.
 
 Finnkino's Vista API exposes per-seat availability as JSON, so this needs no
 browser and no scraping — it just asks the API which seats are free, and tells
@@ -9,10 +9,10 @@ you when a seat you want appears (i.e. somebody cancelled).
 You describe the shows you care about the same way as in the schedule watcher
 (cinema + screen + film + days), and optionally which seats you'd accept.
 
-    finnkino-seatwatch shows "Itis" --screen IMAX      # find shows + ids
-    finnkino-seatwatch seats <showtime-id>             # current seat map
-    finnkino-seatwatch run --dry-run -v                # what would notify
-    finnkino-seatwatch run                             # the real thing
+    cinema-alert-seats shows "Itis" --screen IMAX      # find shows + ids
+    cinema-alert-seats seats <showtime-id>             # current seat map
+    cinema-alert-seats run --dry-run -v                # what would notify
+    cinema-alert-seats run                             # the real thing
 """
 
 from __future__ import annotations
@@ -25,8 +25,8 @@ from pathlib import Path
 
 import yaml
 
-from finnkino_watch.api import FinnkinoAPI, FinnkinoError, adjacent_groups
-from finnkino_watch.watch import (
+from cinema_alert.api import FinnkinoAPI, FinnkinoError, adjacent_groups
+from cinema_alert.watch import (
     Watch, load_state, save_state, notify_all, scan_watch,
 )
 
@@ -262,7 +262,7 @@ def cmd_run(args) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="finnkino-seatwatch",
+        prog="cinema-alert-seats",
         description="Watch Finnkino screenings for seats freeing up.")
     p.add_argument("--config", default="seatwatch.yaml")
     p.add_argument("--state", default=str(DEFAULT_STATE))

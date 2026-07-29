@@ -6,7 +6,7 @@ Everything below works and is pushed. Roughly an hour of work left.
 
 ```bash
 cd c:\Users\eddie\dev\finkkino_poller
-python -m finnkino_watch.web
+python -m cinema_alert.web
 ```
 
 Then open <http://localhost:8765>. Leave the terminal open; Ctrl+C stops it.
@@ -30,7 +30,7 @@ for HTML/CSS/JS. (That's what caused the "Couldn't load shows" bug.)
   rows are numbered the same.
 - No tests yet. The logic in `adjacent_groups` and `collapseToRows` is the
   most worth covering.
-- `finnkino-web` only writes config — it doesn't run the watcher. That's
+- `cinema-alert-web` only writes config — it doesn't run the watcher. That's
   `watch run` / `seatwatch run`, which is what goes on the server.
 
 ## Good first changes to make yourself

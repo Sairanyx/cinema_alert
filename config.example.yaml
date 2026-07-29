@@ -1,11 +1,11 @@
-# finnkino-watch — notify me when screenings GO ON SALE
+# cinema-alert — notify me when screenings GO ON SALE
 # ------------------------------------------------------
 # Copy to config.yaml and edit.
 #
 # Discover values with:
-#   finnkino-watch cinemas                    # cinema names + ids
-#   finnkino-watch screens "Itis"             # screen names (IMAX, LUXE 3, ...)
-#   finnkino-watch shows "Itis" --screen IMAX # what's playing right now
+#   cinema-alert cinemas                    # cinema names + ids
+#   cinema-alert screens "Itis"             # screen names (IMAX, LUXE 3, ...)
+#   cinema-alert shows "Itis" --screen IMAX # what's playing right now
 
 watches:
   # ---- The Itis IMAX weekend watch ----
