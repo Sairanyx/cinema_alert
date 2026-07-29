@@ -8,6 +8,13 @@
 </head>
 <body>
 
+<!-- Fixed auditorium backdrop. Purely decorative, and the page still works
+     if the images aren't there. -->
+<div class="theatre" aria-hidden="true">
+  <div class="theatre-screen"></div>
+  <div class="theatre-seats"></div>
+</div>
+
 <!-- Ticket-stub hero -->
 <header class="hero">
   <div class="hero-inner">
@@ -18,7 +25,7 @@
       This watches for you and pings your phone.
     </p>
   </div>
-  <div class="perf" aria-hidden="true"></div>
+  <div class="hero-art" aria-hidden="true"></div>
 </header>
 
 <main>

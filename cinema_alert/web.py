@@ -76,6 +76,23 @@ def stylecss():
     return send_from_directory(STATIC, "style.css")
 
 
+@app.route("/img/<path:name>")
+def images(name):
+    """Optional decorative images. The page works fine without them.
+
+    The extension is ignored: ask for `screen.jpg` and any of screen.png,
+    screen.jpeg or screen.webp will do. Saves converting files by hand.
+    """
+    folder = STATIC / "img"
+    stem = Path(name).stem.lower()
+    if folder.is_dir():
+        for f in sorted(folder.iterdir()):
+            if (f.is_file() and f.stem.lower() == stem
+                    and f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".gif")):
+                return send_from_directory(folder, f.name)
+    return ("", 404)
+
+
 # --------------------------- api ---------------------------
 
 def _fail(e: Exception, code: int = 502):
