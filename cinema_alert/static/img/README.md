@@ -1,6 +1,6 @@
 # Decorative images
 
-Both are optional — the page falls back to plain backgrounds if they're missing.
+Both are optional, the page falls back to plain backgrounds if they're missing.
 
 | File | What it is | Where it shows |
 |---|---|---|
@@ -10,7 +10,7 @@ Both are optional — the page falls back to plain backgrounds if they're missin
 The extension doesn't have to match: the server looks up files by name, so
 `seats.png` works even though the CSS asks for `seats.jpg`.
 
-The cinema screen is a CSS glow, not a photo — a real image up there competes
+The cinema screen is a CSS glow, not a photo, a real image up there competes
 with the heading and makes it hard to read.
 
 ## Keep them small

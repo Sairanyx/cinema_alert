@@ -8,6 +8,21 @@
 </head>
 <body>
 
+<!-- Confirm dialog. One element reused for every question the app asks. -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+    <div class="modal-actions">
+      <button type="button" class="ghost" id="modalNo"></button>
+      <button type="button" class="primary" id="modalYes"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Banner shown after saving. -->
+<div class="banner" id="banner" hidden></div>
+
 <!-- Fixed auditorium backdrop. Purely decorative, and the page still works
      if the images aren't there. -->
 <div class="theatre" aria-hidden="true">
@@ -81,6 +96,10 @@
       <select id="film"><option value="">Any film</option></select>
     </label>
     <p class="subhint" id="filmHint"></p>
+
+    <!-- On-sale mode: how far ahead booking currently goes, and where the
+         gap starts. That's the thing this alert is actually about. -->
+    <div class="wi" id="windowInfo"></div>
 
     <label class="check">
       <input id="customFilm" type="checkbox">
@@ -232,7 +251,7 @@
 
     <p class="note">
       Install the free <strong>ntfy</strong> app, then subscribe to the topic
-      below. Keep it long and random — anyone who knows it can read your alerts.
+      below. Keep it long and random, anyone who knows it can read your alerts.
     </p>
 
     <label>
@@ -274,7 +293,9 @@ python -m cinema_alert.seatwatch run</code></pre>
      browser does.</p>
 </footer>
 
-<script src="/app.js"></script>
+<!-- select.js wraps the selects and time inputs, so it must run BEFORE app.js
+     restores saved values into them. -->
 <script src="/select.js"></script>
+<script src="/app.js"></script>
 </body>
 </html>

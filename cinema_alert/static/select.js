@@ -4,8 +4,7 @@
  * blue highlight and square corners cannot be styled by CSS at all. The only
  * way to theme it is to draw our own list.
  *
- * The real <select> stays in the DOM and remains the single source of truth —
- * every `sel.value`, `sel.innerHTML = ...` and `change` listener elsewhere in
+ * The real <select> stays in the DOM and remains the single source of truth, * every `sel.value`, `sel.innerHTML = ...` and `change` listener elsewhere in
  * app.js keeps working untouched. We only replace what's *visible*, and watch
  * the select for changes so the two never drift apart.
  */
@@ -14,8 +13,7 @@
   const openCards = new Set();
 
   /* A card creates its own stacking context, so an open list can't paint over
-     the card below it. Lifting the containing card is what actually works —
-     `:has()` does this in CSS, this is the fallback for browsers without it. */
+     the card below it. Lifting the containing card is what actually works, `:has()` does this in CSS, this is the fallback for browsers without it. */
   function lift(el, on) {
     const card = el.closest && el.closest(".card");
     if (card) card.classList.toggle("lift", on);
@@ -43,6 +41,12 @@
     wrap.appendChild(btn);
     wrap.appendChild(list);
     wrap.appendChild(sel);
+
+    // The select is visually hidden but still in the accessibility tree, so
+    // screen readers would announce every option twice. Hide it from them and
+    // let our button carry the label instead.
+    sel.setAttribute("aria-hidden", "true");
+    sel.setAttribute("tabindex", "-1");
 
     const labelEl = btn.querySelector(".sel-label");
 
@@ -127,7 +131,7 @@
 
   /* ---------------- time fields ----------------
    *
-   * Clicking a native time input opens a panel drawn by the OS — that's the
+   * Clicking a native time input opens a panel drawn by the OS, that's the
    * blue hour/minute wheel, and no CSS reaches it. So the real input is
    * hidden and replaced with a button plus our own two-column list.
    */
@@ -167,6 +171,9 @@
     wrap.appendChild(btn);
     wrap.appendChild(panel);
     wrap.appendChild(input);
+
+    input.setAttribute("aria-hidden", "true");
+    input.setAttribute("tabindex", "-1");
 
     const labelEl = btn.querySelector(".tp-label");
     const pad = (n) => String(n).padStart(2, "0");
@@ -262,6 +269,18 @@
     });
     panel.addEventListener("click", (ev) => ev.stopPropagation());
     input.addEventListener("change", syncLabel);
+
+    // Restoring a saved config assigns input.value directly, which fires no
+    // event. Wrap the property so any assignment also refreshes our label.
+    const proto = Object.getPrototypeOf(input);
+    const desc = Object.getOwnPropertyDescriptor(proto, "value");
+    if (desc && desc.set) {
+      Object.defineProperty(input, "value", {
+        configurable: true,
+        get() { return desc.get.call(this); },
+        set(v) { desc.set.call(this, v); syncLabel(); },
+      });
+    }
 
     syncLabel();
   }

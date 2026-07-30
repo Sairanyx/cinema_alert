@@ -53,13 +53,18 @@
 
 * { box-sizing: border-box; }
 
+/* Any explicit `display` beats the `hidden` attribute, and this sheet sets
+   display on labels, cards and the modal. One global guard so `hidden` always
+   means hidden, rather than hunting them down one at a time. */
+[hidden] { display: none !important; }
+
 /* ---------------- custom cursors ----------------
    The numbers after the url are the hotspot: which pixel actually clicks.
    They're taken from the artwork (arrow tip, fingertip), not guessed.
    `auto` at the end is the fallback if the image fails to load. */
 
 /* Everything gets the arrow by default. Listing individual elements left
-   gaps — labels, headings and plain text fell back to the OS cursor. */
+   gaps, labels, headings and plain text fell back to the OS cursor. */
 *, *::before, *::after {
   cursor: url("/img/cursor-32.png") 3 3, auto;
 }
@@ -80,7 +85,7 @@ label.check,
 }
 
 /* Text fields get the I-beam. Its hotspot is the CENTRE (15 15), not the top
-   corner — an I-beam clicks from the middle of the bar, so the caret lands
+   corner, an I-beam clicks from the middle of the bar, so the caret lands
    between the right two characters. */
 input[type=text],
 input[type=time] {
@@ -118,7 +123,7 @@ body {
 }
 
 /* The screen: a glow at the top of the viewport, as if the projector is on.
-   No photo — a real image up here just competes with the heading. */
+   No photo, a real image up here just competes with the heading. */
 .theatre-screen {
   position: absolute;
   inset: 0 0 auto 0;
@@ -130,11 +135,11 @@ body {
 }
 
 /* The seats photo sits along the bottom of the viewport. Height follows the
-   image's own aspect ratio (1920x660) so it's never stretched — stretching a
+   image's own aspect ratio (1920x660) so it's never stretched, stretching a
    short image up to 55vh was what made it look soft. `contain` keeps every
    pixel 1:1 on wide screens; the width cap stops it ballooning on ultrawides. */
 /* The image is now a tight 3000x272 strip of just seats, so the element uses
-   that same ratio — no empty space, no stretching, and every pixel is seats. */
+   that same ratio, no empty space, no stretching, and every pixel is seats. */
 .theatre-seats {
   position: absolute;
   inset: auto 0 0 0;
@@ -181,7 +186,7 @@ body {
   padding: 2.6rem 1.75rem 2.2rem;
 }
 
-/* The collage sits on the right of the ticket at full strength — it's
+/* The collage sits on the right of the ticket at full strength, it's
    artwork, so it should read as artwork rather than a faint texture. */
 .hero { display: grid; grid-template-columns: 1fr 38%; align-items: stretch; }
 
@@ -751,7 +756,7 @@ input:focus, select:focus {
 }
 
 /* `backdrop-filter` on .card creates a stacking context, so the hover card
-   can't escape its own card however high its z-index is — later cards paint
+   can't escape its own card however high its z-index is, later cards paint
    over it. Lifting the whole card while it's hovered is what actually works. */
 /* Cards create their own stacking context (backdrop-filter does it), so a
    popup inside one can never paint over the card below however high its
@@ -876,6 +881,142 @@ input:focus, select:focus {
   /* Keep the card on screen on narrow viewports. */
   .ac { max-width: 15rem; }
 }
+
+/* ---------------- confirm dialog ---------------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, .55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  transition: opacity .16s;
+}
+.modal.open { opacity: 1; }
+
+/* `display: grid` above beats the `hidden` attribute, which would leave an
+   invisible overlay swallowing every click on the page. */
+.modal[hidden] { display: none; }
+.banner[hidden] { display: none; }
+
+.modal-card {
+  width: min(28rem, 100%);
+  padding: 1.5rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  transform: translateY(8px) scale(.98);
+  transition: transform .18s cubic-bezier(.2, .7, .3, 1);
+}
+.modal.open .modal-card { transform: none; }
+
+.modal-card h3 {
+  margin: 0 0 .7rem;
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 400;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.modal-card p {
+  margin: 0 0 1.3rem;
+  font-size: .88rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.modal-card p b { color: var(--text); }
+.modal-card p code {
+  padding: .1rem .35rem;
+  border-radius: 4px;
+  background: var(--bg-2);
+  color: var(--accent);
+  font-size: .92em;
+}
+
+.modal-actions {
+  display: flex;
+  gap: .6rem;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+.modal-actions button { margin-top: 0; }
+button.primary.danger { background: var(--err); border-color: var(--err); }
+
+/* ---------------- banner ---------------- */
+
+.banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 150;
+  padding: .85rem 1rem;
+  text-align: center;
+  font-size: .87rem;
+  color: var(--accent-text);
+  background: var(--ok);
+  transform: translateY(-100%);
+  transition: transform .28s cubic-bezier(.2, .7, .3, 1);
+}
+.banner.show { transform: none; }
+.banner.warn { background: var(--muted); }
+.banner.err { background: var(--err); }
+.banner b { font-weight: 700; }
+
+/* load-this-alert-into-the-form button */
+.pill-edit {
+  margin-left: .45rem;
+  padding: .05rem .4rem;
+  border: 1px solid currentColor;
+  border-radius: 100px;
+  background: none;
+  color: inherit;
+  font-family: var(--body);
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  opacity: .65;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
+}
+.pill-edit:hover { opacity: 1; }
+
+/* cancel-this-alert button on the pill */
+.pill-x {
+  margin-left: .35rem;
+  padding: 0 .1rem;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  opacity: .6;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
+}
+.pill-x:hover { opacity: 1; color: var(--err); }
+
+/* ---------------- booking-window info ---------------- */
+
+.wi:not(:empty) {
+  margin: -.4rem 0 1.1rem;
+  padding: .6rem .75rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  font-size: .8rem;
+}
+.wi-row { display: block; padding: .1rem 0; color: var(--muted); }
+.wi-row b { color: var(--text); font-weight: 600; }
+.wi-row i { font-style: normal; opacity: .75; font-size: .92em; }
+.wi-gap b { color: var(--accent); }
+.wi-none { color: var(--muted); }
 
 /* ---------------- screen chips ---------------- */
 
@@ -1043,7 +1184,7 @@ input:focus, select:focus {
 }
 .cal-day:hover { border-color: var(--accent); transform: scale(1.08); }
 
-/* Nothing on sale that day — still selectable, since that's exactly what
+/* Nothing on sale that day, still selectable, since that's exactly what
    the on-sale watcher is waiting for. */
 .cal-day.empty { color: var(--muted); opacity: .45; }
 
@@ -1193,7 +1334,7 @@ code {
   text-indent: .42em;
 }
 
-/* Scales to fit — --seat is set from JS, so it never scrolls sideways. */
+/* Scales to fit, --seat is set from JS, so it never scrolls sideways. */
 .seatmap {
   padding: .4rem 0 .2rem;
   --seat: 15px;
