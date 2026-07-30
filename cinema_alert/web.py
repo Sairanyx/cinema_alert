@@ -71,6 +71,11 @@ def appjs():
 
 
 
+@app.route("/select.js")
+def selectjs():
+    return send_from_directory(STATIC, "select.js")
+
+
 @app.route("/style.css")
 def stylecss():
     return send_from_directory(STATIC, "style.css")
@@ -190,6 +195,44 @@ def api_shows():
     return jsonify(out)
 
 
+@app.route("/api/dates")
+def api_dates():
+    """Which dates have showings, for the calendar.
+
+    Days with no showings are the interesting ones for the on-sale watcher —
+    that's the gap you're waiting to be filled — so they're returned too, just
+    marked with a count of 0.
+    """
+    site = request.args.get("site", "")
+    screen = (request.args.get("screen") or "").lower()
+    film = (request.args.get("film") or "").lower()
+    if not site:
+        return jsonify({"error": "missing site"}), 400
+    try:
+        days = max(1, min(int(request.args.get("days", 31)), 60))
+    except ValueError:
+        days = 31
+
+    today = dt.date.today()
+    out = []
+    for i in range(days):
+        d = today + dt.timedelta(days=i)
+        try:
+            shows = api().showtimes(site, d)
+        except FinnkinoError:
+            shows = []
+        if screen:
+            shows = [s for s in shows if screen in s.screen_name.lower()]
+        if film:
+            shows = [s for s in shows if film in s.film_title.lower()]
+        out.append({
+            "date": d.isoformat(),
+            "count": len(shows),
+            "sold_out": bool(shows) and all(s.is_sold_out for s in shows),
+        })
+    return jsonify(out)
+
+
 @app.route("/api/seatmap")
 def api_seatmap():
     """The drawable seating grid for one showtime, with live availability."""
@@ -231,38 +274,49 @@ def get_config():
 
 @app.route("/api/config", methods=["POST"])
 def save_config():
+    """Save ONE feature at a time.
+
+    The two features are independent alerts with their own files, so saving
+    the on-sale watcher must never touch the cancellation watcher (and vice
+    versa). The UI sends `feature: "sale" | "cancel"` and only that file is
+    rewritten. Sending an empty list for a feature deletes its file, which is
+    how you turn an alert off.
+    """
     data = request.get_json(silent=True) or {}
+    feature = data.get("feature")
+    if feature not in ("sale", "cancel"):
+        return jsonify({"error": "feature must be 'sale' or 'cancel'."}), 400
+
     notify = data.get("notify") or {}
-    watches = data.get("watches") or []
-    shows = data.get("shows") or []
+    entries = data.get("entries") or []
 
     # Validate by round-tripping through the real config parsers, so the UI
     # can't write something the watcher would choke on.
     from cinema_alert.watch import Watch
     from cinema_alert.seatwatch import SeatWatch
+    parser = Watch if feature == "sale" else SeatWatch
     try:
-        for w in watches:
-            Watch.from_dict(w)
-        for s in shows:
-            SeatWatch.from_dict(s)
+        for e in entries:
+            parser.from_dict(e)
     except SystemExit as e:
         return jsonify({"error": str(e)}), 400
 
-    written = []
-    if watches:
-        (CONFIG_DIR / WATCH_FILE).write_text(
-            yaml.safe_dump({"watches": watches, "notify": notify},
-                           allow_unicode=True, sort_keys=False),
-            encoding="utf-8")
-        written.append(WATCH_FILE)
-    if shows:
-        (CONFIG_DIR / SEAT_FILE).write_text(
-            yaml.safe_dump({"shows": shows, "notify": notify},
-                           allow_unicode=True, sort_keys=False),
-            encoding="utf-8")
-        written.append(SEAT_FILE)
+    filename = WATCH_FILE if feature == "sale" else SEAT_FILE
+    key = "watches" if feature == "sale" else "shows"
+    path = CONFIG_DIR / filename
 
-    return jsonify({"ok": True, "written": written, "dir": str(CONFIG_DIR)})
+    if not entries:
+        # Empty = turn this alert off.
+        if path.exists():
+            path.unlink()
+        return jsonify({"ok": True, "written": None, "removed": filename,
+                        "dir": str(CONFIG_DIR)})
+
+    path.write_text(
+        yaml.safe_dump({key: entries, "notify": notify},
+                       allow_unicode=True, sort_keys=False),
+        encoding="utf-8")
+    return jsonify({"ok": True, "written": filename, "dir": str(CONFIG_DIR)})
 
 
 @app.route("/api/test-notify", methods=["POST"])
