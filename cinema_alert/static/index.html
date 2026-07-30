@@ -63,10 +63,17 @@
         <select id="cinema"><option value="">Loading…</option></select>
       </label>
 
-      <label>
+      <label id="screenWrap">
         Screen
         <select id="screen"><option value="">Any screen</option></select>
       </label>
+    </div>
+
+    <!-- Cancellations can span several screens of the same film, each with
+         its own seat map, so it needs checkboxes rather than one choice. -->
+    <div id="screensMulti" hidden>
+      <span class="fieldlabel">Screens <span class="hint">tick any you'd sit in</span></span>
+      <div class="chips" id="screenChips"></div>
     </div>
 
     <label>
@@ -77,7 +84,7 @@
 
     <label class="check">
       <input id="customFilm" type="checkbox">
-      <span>Not listed yet — let me type the name</span>
+      <span>Not listed yet. Type the name below.</span>
     </label>
 
     <label id="titleWrap" hidden>
@@ -101,20 +108,28 @@
       <button type="button" data-day="sat">Sat</button>
       <button type="button" data-day="sun">Sun</button>
     </div>
-    <p class="subhint">
-      Tap weekdays for a repeating rule, or pick exact dates below.
-      Leave both empty for any day.
+    <p class="subhint" id="daysHint">
+      Leave all off for any day.
     </p>
 
-    <div class="cal-head">
-      <span class="cal-title">Pick exact dates</span>
+    <!-- Feature 1 keeps dates tucked away: nothing is released yet, so a
+         repeating weekday rule is what you normally want. -->
+    <div class="cal-toggle" id="calToggle">
+      <button type="button" id="calOpen" class="linkish">Pick exact dates instead</button>
       <span class="cal-sum" id="calSummary"></span>
     </div>
-    <div class="cal" id="calendar"></div>
-    <div class="quickpick" id="calQuick">
-      <button type="button" data-cal="clear">Clear dates</button>
-      <button type="button" data-cal="weekends">All weekends</button>
-      <button type="button" data-cal="withshows">Days with showings</button>
+
+    <div class="cal-wrap" id="calWrap" hidden>
+      <div class="cal-head">
+        <span class="cal-title" id="calTitle">Pick exact dates</span>
+        <button type="button" id="calClose" class="linkish">Done</button>
+      </div>
+      <div class="cal" id="calendar"></div>
+      <div class="quickpick" id="calQuick">
+        <button type="button" data-cal="clear">Clear dates</button>
+        <button type="button" data-cal="weekends">All weekends</button>
+        <button type="button" data-cal="withshows">Days with showings</button>
+      </div>
     </div>
 
     <div class="grid">
@@ -174,6 +189,9 @@
         <option value="include">Either is fine</option>
       </select>
     </label>
+
+    <!-- What's been picked so far, per screen. -->
+    <div class="picked" id="pickedList"></div>
 
     <div class="seatpick">
       <button type="button" id="pickBtn" class="ghost">Choose seats on a map</button>

@@ -13,6 +13,14 @@
 (function () {
   const openCards = new Set();
 
+  /* A card creates its own stacking context, so an open list can't paint over
+     the card below it. Lifting the containing card is what actually works —
+     `:has()` does this in CSS, this is the fallback for browsers without it. */
+  function lift(el, on) {
+    const card = el.closest && el.closest(".card");
+    if (card) card.classList.toggle("lift", on);
+  }
+
   function enhance(sel) {
     if (sel.dataset.enhanced) return;
     sel.dataset.enhanced = "1";
@@ -71,6 +79,7 @@
       closeAll();
       buildList();
       wrap.classList.add("open");
+      lift(wrap, true);
       openCards.add(close);
       // Flip above the button if there isn't room below.
       const r = btn.getBoundingClientRect();
@@ -81,6 +90,7 @@
 
     function close() {
       wrap.classList.remove("open", "up");
+      lift(wrap, false);
       openCards.delete(close);
     }
 
@@ -115,8 +125,150 @@
     if (e.key === "Escape") closeAll();
   });
 
+  /* ---------------- time fields ----------------
+   *
+   * Clicking a native time input opens a panel drawn by the OS — that's the
+   * blue hour/minute wheel, and no CSS reaches it. So the real input is
+   * hidden and replaced with a button plus our own two-column list.
+   */
+
+  function enhanceTime(input) {
+    if (input.dataset.enhanced) return;
+    input.dataset.enhanced = "1";
+
+    const wrap = document.createElement("div");
+    wrap.className = "tp";
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tp-btn";
+    btn.innerHTML = `<span class="tp-label"></span><i class="tp-icon"></i>`;
+
+    const panel = document.createElement("div");
+    panel.className = "tp-panel";
+
+    const hours = document.createElement("div");
+    hours.className = "tp-col";
+    const mins = document.createElement("div");
+    mins.className = "tp-col";
+    panel.appendChild(hours);
+    panel.appendChild(mins);
+
+    const foot = document.createElement("div");
+    foot.className = "tp-foot";
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "tp-clear";
+    clear.textContent = "Clear";
+    foot.appendChild(clear);
+    panel.appendChild(foot);
+
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(btn);
+    wrap.appendChild(panel);
+    wrap.appendChild(input);
+
+    const labelEl = btn.querySelector(".tp-label");
+    const pad = (n) => String(n).padStart(2, "0");
+
+    function syncLabel() {
+      const v = input.value;
+      if (labelEl) labelEl.textContent = v || "--:--";
+      btn.classList.toggle("placeholder", !v);
+    }
+
+    function setValue(h, m) {
+      input.value = `${pad(h)}:${pad(m)}`;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      syncLabel();
+      paint();
+    }
+
+    function current() {
+      const [h, m] = (input.value || "").split(":");
+      return { h: h === undefined ? null : Number(h),
+               m: m === undefined ? null : Number(m) };
+    }
+
+    function paint() {
+      const { h, m } = current();
+      [...hours.children].forEach((el) => {
+        el.classList.toggle("on", Number(el.dataset.h) === h);
+      });
+      [...mins.children].forEach((el) => {
+        el.classList.toggle("on", Number(el.dataset.m) === m);
+      });
+    }
+
+    // Hours 0-23, minutes in 5-minute steps: cinema times are never 19:07.
+    for (let i = 0; i < 24; i++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tp-item";
+      b.dataset.h = i;
+      b.textContent = pad(i);
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const { m } = current();
+        setValue(i, m === null ? 0 : m);
+      });
+      hours.appendChild(b);
+    }
+    for (let i = 0; i < 60; i += 5) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "tp-item";
+      b.dataset.m = i;
+      b.textContent = pad(i);
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const { h } = current();
+        setValue(h === null ? 12 : h, i);
+        close();
+      });
+      mins.appendChild(b);
+    }
+
+    clear.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      input.value = "";
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+      syncLabel();
+      paint();
+      close();
+    });
+
+    function open() {
+      closeAll();
+      wrap.classList.add("open");
+      lift(wrap, true);
+      openCards.add(close);
+      paint();
+      const sel = hours.querySelector(".on") || hours.children[12];
+      if (sel) sel.scrollIntoView({ block: "center" });
+      const selM = mins.querySelector(".on");
+      if (selM) selM.scrollIntoView({ block: "center" });
+    }
+
+    function close() {
+      wrap.classList.remove("open");
+      lift(wrap, false);
+      openCards.delete(close);
+    }
+
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      wrap.classList.contains("open") ? close() : open();
+    });
+    panel.addEventListener("click", (ev) => ev.stopPropagation());
+    input.addEventListener("change", syncLabel);
+
+    syncLabel();
+  }
+
   function enhanceAll() {
     document.querySelectorAll("select").forEach(enhance);
+    document.querySelectorAll('input[type="time"]').forEach(enhanceTime);
   }
 
   if (document.readyState === "loading") {

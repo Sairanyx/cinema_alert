@@ -57,6 +57,46 @@ async function loadScreens() {
   }
 }
 
+/* Cancellations can cover several screens at once, so that mode gets
+   checkbox chips instead of the single-choice dropdown. */
+async function loadScreenChips() {
+  const box = $("screenChips");
+  const site = $("cinema").value;
+  if (!box) return;
+  if (!site) { box.innerHTML = ""; return; }
+  const keep = selectedScreens();
+  box.innerHTML = `<span class="subhint">Loading…</span>`;
+  try {
+    const screens = await api(`/api/screens?site=${encodeURIComponent(site)}`);
+    box.innerHTML = screens.map((s) => `
+      <label class="chip">
+        <input type="checkbox" value="${s}"${keep.includes(s) ? " checked" : ""}>
+        <span>${s}</span>
+      </label>`).join("");
+    box.querySelectorAll("input").forEach((cb) => {
+      cb.addEventListener("change", async () => {
+        await loadFilms();
+        await loadCalendar();
+        renderPickedList();
+      });
+    });
+  } catch {
+    box.innerHTML = `<span class="subhint">Couldn't load screens.</span>`;
+  }
+}
+
+function selectedScreens() {
+  return [...document.querySelectorAll("#screenChips input:checked")]
+    .map((c) => c.value);
+}
+
+/* Whichever screen control this mode uses. */
+function activeScreens() {
+  if (mode === "cancel") return selectedScreens();
+  const v = $("screen").value;
+  return v ? [v] : [];
+}
+
 /* Films currently scheduled at this cinema (and screen, if chosen), so you
    pick from a list instead of guessing the exact title. */
 async function loadFilms() {
@@ -70,7 +110,7 @@ async function loadFilms() {
   const keep = sel.value;
   sel.innerHTML = `<option value="">Loading…</option>`;
   try {
-    const screen = $("screen").value;
+    const screen = activeScreens()[0] || "";
     const q = `/api/films?site=${encodeURIComponent(site)}`
             + (screen ? `&screen=${encodeURIComponent(screen)}` : "");
     const films = await api(q);
@@ -83,13 +123,13 @@ async function loadFilms() {
       sel.appendChild(o);
     });
 
-    // A short list is usually because a screen is selected — say so, otherwise
-    // it looks like films are missing.
-    const hint = $("filmHint");
-    hint.textContent = screen
-      ? `${films.length} film${films.length === 1 ? "" : "s"} on ${screen}. `
+    // A short list is usually because a screen is selected, so say how many
+    // there are and why, rather than leaving it looking like films are missing.
+    const n = films.length;
+    $("filmHint").textContent = screen
+      ? `${n} film${n === 1 ? "" : "s"} on ${screen}. `
         + `Choose “Any screen” to see everything at this cinema.`
-      : `${films.length} films showing in the next 2 weeks.`;
+      : `${n} film${n === 1 ? "" : "s"} showing in the next 2 weeks.`;
   } catch {
     sel.innerHTML = `<option value="">Any film</option>`;
   }
@@ -135,7 +175,7 @@ async function loadCalendar() {
   }
   box.innerHTML = `<p class="subhint">Loading dates…</p>`;
   try {
-    const screen = $("screen").value;
+    const screen = activeScreens()[0] || "";
     const film = $("customFilm").checked ? $("title").value.trim()
                                          : $("film").value.trim();
     let q = `/api/dates?site=${encodeURIComponent(site)}&days=42`;
@@ -262,6 +302,21 @@ function updateCalSummary() {
   if (w) w.style.opacity = n ? ".45" : "1";
 }
 
+/* Feature 1 keeps the calendar collapsed behind a link; feature 2 shows it
+   open, because there the exact day is the whole point. */
+$("calOpen").addEventListener("click", async () => {
+  if (needsCinema()) return;
+  $("calWrap").hidden = false;
+  $("calToggle").hidden = true;
+  await loadCalendar();
+});
+
+$("calClose").addEventListener("click", () => {
+  if (mode === "cancel") return;      // stays open in cancellation mode
+  $("calWrap").hidden = true;
+  $("calToggle").hidden = false;
+});
+
 $("calQuick").addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
@@ -286,10 +341,8 @@ function buildWatch() {
   const cinemaName = cinemaSel.options[cinemaSel.selectedIndex]?.textContent || "";
   // Read the visible text, not just .value — if the list is still loading the
   // value can be blank while a screen is plainly shown as selected.
-  const screenSel = $("screen");
-  const screen = screenSel.value
-    || (screenSel.selectedIndex > 0
-        ? screenSel.options[screenSel.selectedIndex].textContent.trim() : "");
+  const screens = activeScreens();
+  const screen = screens[0] || "";
   // Either the picked film, or a typed one for something not yet scheduled.
   const title = $("customFilm").checked
     ? $("title").value.trim()
@@ -297,14 +350,17 @@ function buildWatch() {
   const days = selectedDays();
   const win = $("window").value;
 
+  const screenLabel = screens.length > 2
+    ? `${screens.length} screens`
+    : screens.join(" + ");
   const name = [
     cinemaName.replace(/\s+Helsinki$/, ""),
-    screen || null,
+    screenLabel || null,
     title || null,
   ].filter(Boolean).join(" ") || "My watch";
 
   const w = { name, cinema: cinemaSel.value };
-  if (screen) w.screen_contains = [screen.toLowerCase()];
+  if (screens.length) w.screen_contains = screens.map((s) => s.toLowerCase());
   if (title) w.title_contains = [title.toLowerCase()];
   if (days.length && days.length < 7) w.weekdays = days;
   if ($("earliest").value) w.earliest_start = $("earliest").value;
@@ -354,8 +410,17 @@ function buildPayload() {
   seatWatch.together = $("together").value === "true";
   const acc = $("accessible").value;
   if (acc !== "exclude") seatWatch.accessible = acc;
-  const p = buildPrefs();
-  if (p) seatWatch.preferred_seats = p;
+
+  // Seats are stored per screen, since row 6 in IMAX isn't row 6 in LUXE 3.
+  stashCurrentScreen();
+  const byScreen = {};
+  Object.entries(seatsByScreen).forEach(([screen, p]) => {
+    const prefs = {};
+    if (p.rows.size) prefs.rows = [...p.rows];
+    if (p.seats.size) prefs.seats = [...p.seats];
+    if (Object.keys(prefs).length) byScreen[screen] = prefs;
+  });
+  if (Object.keys(byScreen).length) seatWatch.seats_by_screen = byScreen;
 
   return { feature: "cancel", notify, entries: [seatWatch] };
 }
@@ -481,10 +546,68 @@ $("saveBtn").addEventListener("click", async () => {
 // true column numbers (so aisles appear as gaps), seat types, and rows ordered
 // from the screen backwards.
 
-let chosenSeats = new Set();   // labels like "6-12"
-let chosenRows = new Set();    // row labels like "6"
+let chosenSeats = new Set();   // labels like "6-12", for the screen on show
+let chosenRows = new Set();    // row labels like "6", for the screen on show
 let rowMode = false;
 let lastMap = null;            // the layout currently drawn
+
+/* Row 6 in IMAX is a different seat from row 6 in LUXE 3, so picks are stored
+   per screen: { "IMAX": {seats:Set, rows:Set}, ... }. chosenSeats/chosenRows
+   above are just the working copy for whichever screen is open. */
+let seatsByScreen = {};
+let currentScreen = "";
+
+function stashCurrentScreen() {
+  if (!currentScreen) return;
+  if (chosenSeats.size || chosenRows.size) {
+    seatsByScreen[currentScreen] = {
+      seats: new Set(chosenSeats),
+      rows: new Set(chosenRows),
+    };
+  } else {
+    delete seatsByScreen[currentScreen];
+  }
+}
+
+function loadScreenPicks(screen) {
+  currentScreen = screen;
+  const saved = seatsByScreen[screen];
+  chosenSeats = new Set(saved ? saved.seats : []);
+  chosenRows = new Set(saved ? saved.rows : []);
+}
+
+/* The running list of what's picked, per screen. */
+function renderPickedList() {
+  const box = $("pickedList");
+  if (!box) return;
+  stashCurrentScreen();
+  const names = Object.keys(seatsByScreen);
+  if (mode !== "cancel" || !names.length) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = names.map((screen) => {
+    const p = seatsByScreen[screen];
+    const bits = [];
+    if (p.rows.size) bits.push(`rows ${[...p.rows].join(", ")}`);
+    if (p.seats.size) bits.push(`${p.seats.size} seat${p.seats.size > 1 ? "s" : ""}`);
+    return `<div class="picked-row">
+        <b>${screen}</b>
+        <span>${bits.join(" + ") || "any seat"}</span>
+        <button type="button" class="picked-x" data-screen="${screen}">&times;</button>
+      </div>`;
+  }).join("");
+}
+
+document.addEventListener("click", (e) => {
+  const x = e.target.closest(".picked-x");
+  if (!x) return;
+  const screen = x.dataset.screen;
+  delete seatsByScreen[screen];
+  if (currentScreen === screen) { chosenSeats.clear(); chosenRows.clear(); paintSelection(); }
+  renderPickedList();
+  updatePickSummary();
+});
 
 /* Two different jobs, so two modes:
  *
@@ -515,6 +638,26 @@ async function applyMode() {
   $("seatsCard").hidden = !cancelling;
   $("mapWrap").hidden = true;
 
+  // One screen (a dropdown) for on-sale; several (chips) for cancellations,
+  // since one film can run in IMAX and LUXE at the same time.
+  $("screenWrap").hidden = cancelling;
+  $("screensMulti").hidden = !cancelling;
+
+  /* Dates work differently in each mode:
+       sale   — nothing is released, so a repeating weekday rule is the norm
+                and exact dates hide behind a link.
+       cancel — the show exists and you know the day you want, so the
+                calendar is open and central. */
+  $("calWrap").hidden = !cancelling;
+  $("calToggle").hidden = cancelling;
+  $("calClose").hidden = cancelling;
+  $("calTitle").textContent = cancelling
+    ? "Which days should I watch?"
+    : "Pick exact dates";
+  $("daysHint").textContent = cancelling
+    ? "Pick the days below, or use weekdays for a repeating rule."
+    : "Tickets aren't out yet, so pick the days you could go.";
+
   // A future weekend makes no sense for cancellations — only shows already on
   // sale have seats that can free up.
   const winSel = $("window");
@@ -532,6 +675,8 @@ async function applyMode() {
   // Each feature is a separate alert with its own saved settings, so switching
   // tabs loads that feature's config rather than carrying the other's over.
   await restore();
+  if (cancelling) await loadScreenChips();
+  renderPickedList();
   updateActiveAlerts();
 }
 
@@ -602,7 +747,12 @@ async function loadMapShows() {
   }
 }
 
-$("mapShow").addEventListener("change", (e) => drawMap(e.target.value));
+$("mapShow").addEventListener("change", (e) => {
+  // Keep what was picked for the room we're leaving before drawing the next.
+  stashCurrentScreen();
+  renderPickedList();
+  drawMap(e.target.value);
+});
 
 async function drawMap(showtimeId) {
   const box = $("seatmap");
@@ -621,6 +771,11 @@ async function drawMap(showtimeId) {
 
   const cancelling = mode === "cancel";
   const areaNames = data.areas.map((a) => a.name).join(", ");
+
+  // Switch the working selection to whatever was picked for THIS room.
+  const roomName = $("mapShow").options[$("mapShow").selectedIndex]?.textContent
+                   || areaNames;
+  if (roomName !== currentScreen) loadScreenPicks(roomName);
   const rowCount = data.areas.reduce((n, a) => n + a.rows.length, 0);
 
   // Wheelchair spaces are counted separately — Finnkino advertises the
@@ -900,7 +1055,10 @@ function resetForm() {
   chosenDates.clear();
   chosenSeats.clear();
   chosenRows.clear();
+  seatsByScreen = {};
+  currentScreen = "";
   lastMap = null;
+  document.querySelectorAll("#screenChips input").forEach((c) => (c.checked = false));
   $("calendar").innerHTML = `<p class="subhint">Pick a cinema to see dates.</p>`;
   $("seatsNeeded").value = "2";
   $("together").value = "true";
@@ -1014,11 +1172,19 @@ async function restore() {
 
     if (w.cinema) $("cinema").value = w.cinema;
     await loadScreens();
+    if (mode === "cancel") await loadScreenChips();
+
     if (w.screen_contains?.length) {
-      const want = w.screen_contains[0].toLowerCase();
-      [...$("screen").options].forEach((o) => {
-        if (o.value.toLowerCase() === want) o.selected = true;
-      });
+      const wanted = w.screen_contains.map((s) => s.toLowerCase());
+      if (mode === "cancel") {
+        document.querySelectorAll("#screenChips input").forEach((cb) => {
+          cb.checked = wanted.includes(cb.value.toLowerCase());
+        });
+      } else {
+        [...$("screen").options].forEach((o) => {
+          if (o.value.toLowerCase() === wanted[0]) o.selected = true;
+        });
+      }
     }
     if (w.title_contains?.length) {
       await loadFilms();
@@ -1054,9 +1220,18 @@ async function restore() {
       if (w.seats_needed) $("seatsNeeded").value = String(w.seats_needed);
       $("together").value = w.together === false ? "false" : "true";
       if (w.accessible) $("accessible").value = w.accessible;
+
+      // Per-screen picks, plus the older single set as a fallback.
+      Object.entries(w.seats_by_screen || {}).forEach(([screen, p]) => {
+        seatsByScreen[screen] = {
+          rows: new Set((p.rows || []).map(String)),
+          seats: new Set((p.seats || []).map(String)),
+        };
+      });
       const p = w.preferred_seats || {};
       (p.rows || []).forEach((r) => chosenRows.add(String(r)));
       (p.seats || []).forEach((x) => chosenSeats.add(String(x)));
+      renderPickedList();
       updatePickSummary();
     }
   } catch { /* first run, nothing saved yet */ }
