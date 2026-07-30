@@ -199,8 +199,7 @@ def api_shows():
 def api_dates():
     """Which dates have showings, for the calendar.
 
-    Days with no showings are the interesting ones for the on-sale watcher —
-    that's the gap you're waiting to be filled — so they're returned too, just
+    Days with no showings are the interesting ones for the on-sale watcher, that's the gap you're waiting to be filled, so they're returned too, just
     marked with a count of 0.
     """
     site = request.args.get("site", "")
@@ -231,6 +230,50 @@ def api_dates():
             "sold_out": bool(shows) and all(s.is_sold_out for s in shows),
         })
     return jsonify(out)
+
+
+@app.route("/api/window")
+def api_window():
+    """How far ahead tickets are currently on sale.
+
+    For the on-sale watcher this is the useful fact: the last bookable date,
+    and therefore where the gap starts that you're waiting to be filled.
+    """
+    site = request.args.get("site", "")
+    screen = (request.args.get("screen") or "").lower()
+    film = (request.args.get("film") or "").lower()
+    if not site:
+        return jsonify({"error": "missing site"}), 400
+
+    today = dt.date.today()
+    last_on_sale = None
+    first_gap = None
+    total = 0
+
+    for i in range(60):
+        d = today + dt.timedelta(days=i)
+        try:
+            shows = api().showtimes(site, d)
+        except FinnkinoError:
+            shows = []
+        if screen:
+            shows = [s for s in shows if screen in s.screen_name.lower()]
+        if film:
+            shows = [s for s in shows if film in s.film_title.lower()]
+
+        if shows:
+            total += len(shows)
+            last_on_sale = d
+            first_gap = None            # a later day had shows after all
+        elif last_on_sale and first_gap is None:
+            first_gap = d
+
+    return jsonify({
+        "last_on_sale": last_on_sale.isoformat() if last_on_sale else None,
+        "first_gap": first_gap.isoformat() if first_gap else None,
+        "days_ahead": (last_on_sale - today).days if last_on_sale else 0,
+        "total": total,
+    })
 
 
 @app.route("/api/seatmap")

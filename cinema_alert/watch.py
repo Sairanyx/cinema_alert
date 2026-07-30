@@ -4,8 +4,8 @@ cinema-alert: get notified when specific Finnkino screenings go on sale.
 
 Finnkino releases tickets in a rolling window (typically ~1 week ahead). This
 polls the current Vista API and notifies you the moment NEW screenings appear
-that match your rules — cinema, screen (IMAX / LUXE / ...), film, weekday,
-start time, date window — so you can book while every seat is still open.
+that match your rules, cinema, screen (IMAX / LUXE / ...), film, weekday,
+start time, date window, so you can book while every seat is still open.
 
 De-duplicates against a state file, so you're only told about genuinely new shows.
 
@@ -44,7 +44,7 @@ class Watch:
     title_contains: list[str] = field(default_factory=list)
     weekdays: list[int] = field(default_factory=list)          # empty = any
     # Specific calendar dates picked in the UI. When set, only these dates
-    # count — weekdays/target_weekend/scan_days are ignored.
+    # count, weekdays/target_weekend/scan_days are ignored.
     dates: list[dt.date] = field(default_factory=list)
     earliest_start: dt.time | None = None
     latest_start: dt.time | None = None
@@ -82,7 +82,7 @@ class Watch:
             raise SystemExit("Each watch needs at least 'name' and 'cinema'.")
 
         # A key can be present but null (e.g. from a blank form field), so
-        # .get(key, default) isn't enough — fall back on None too.
+        # .get(key, default) isn't enough, fall back on None too.
         def num(key, default):
             v = d.get(key)
             if v in (None, ""):
@@ -180,7 +180,7 @@ def scan_watch(api: FinnkinoAPI, w: Watch, today: dt.date | None = None):
 
     wanted = weekend_dates(w.target_weekend, today) if w.target_weekend else None
     if w.dates:
-        # Specific dates picked in the calendar — fetch exactly those, and skip
+        # Specific dates picked in the calendar, fetch exactly those, and skip
         # any that have already passed.
         dates = [d for d in w.dates if d >= today]
     elif wanted:
@@ -298,7 +298,7 @@ def cmd_screens(args) -> None:
 
 
 def cmd_shows(args) -> None:
-    """Ad-hoc listing — handy for checking filters before writing config."""
+    """Ad-hoc listing, handy for checking filters before writing config."""
     api = FinnkinoAPI()
     site_id, site_name = api.resolve_site(args.cinema)
     date = (dt.date.fromisoformat(args.date) if args.date else dt.date.today())

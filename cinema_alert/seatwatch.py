@@ -3,7 +3,7 @@
 cinema-alert-seats: watch specific screenings for seats freeing up.
 
 Finnkino's Vista API exposes per-seat availability as JSON, so this needs no
-browser and no scraping — it just asks the API which seats are free, and tells
+browser and no scraping, it just asks the API which seats are free, and tells
 you when a seat you want appears (i.e. somebody cancelled).
 
 You describe the shows you care about the same way as in the schedule watcher

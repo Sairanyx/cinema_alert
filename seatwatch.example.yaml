@@ -1,4 +1,4 @@
-# cinema-alert-seats — notify me when SEATS FREE UP (cancellations)
+# cinema-alert-seats, notify me when SEATS FREE UP (cancellations)
 # -----------------------------------------------------------------
 # Copy to seatwatch.yaml and edit.
 #
@@ -33,7 +33,7 @@ shows:
       # seats: ["6-12", "6-11"] # exact seats, "row-seat"
       # areas: ["IMAX"]         # whole seating area
 
-    # Only check shows that are otherwise sold out — i.e. you only care about
+    # Only check shows that are otherwise sold out, i.e. you only care about
     # this show if a cancellation is the ONLY way in. Default false.
     # only_when_sold_out: true
 

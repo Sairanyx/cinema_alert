@@ -43,8 +43,7 @@ Base = `.../WSVistaWebClient/ocapi/v1`
 Gotcha: the query param is **`siteIds`** (plural). Using `siteId` returns
 `400 "siteIds field cannot be empty."`
 
-Note: `/cinemas`, `/screens`, `/attributes` do **not** exist as standalone paths —
-Vista calls a cinema a "site". You don't need them: the `by-business-date`
+Note: `/cinemas`, `/screens`, `/attributes` do **not** exist as standalone paths, Vista calls a cinema a "site". You don't need them: the `by-business-date`
 response includes a `relatedData` block with `screens`, `attributes`, `films`,
 `genres`, `censorRatings` and more, all keyed by the ids used in each showtime.
 Resolve names from there in a single request.
@@ -64,8 +63,8 @@ tags. Relevant ones: `0000000008` = IMAX, `0000000011` = LUXE, `0000000001` = 2D
 
 So there are two independent ways to filter by format, and both are worth
 supporting:
-- by **screen name** (`screenId` -> "IMAX") — the physical room
-- by **attribute** (`0000000008` -> "IMAX") — how the show is presented
+- by **screen name** (`screenId` -> "IMAX"), the physical room
+- by **attribute** (`0000000008` -> "IMAX"), how the show is presented
 
 **Naming trap:** at Itis, "Odyssey" is a *film* (`The Odyssey`), not a screen.
 The premium screen is literally named `IMAX`. Matching an auditorium on
@@ -100,20 +99,20 @@ The premium screen is literally named `IMAX`. Matching an auditorium on
 }
 ```
 
-**Seat availability** — flat list, `status` is `Available` | `Sold`:
+**Seat availability**, flat list, `status` is `Available` | `Sold`:
 
 ```json
 {"seatAvailabilities":[{"seatId":"1_1_2","status":"Available"}, ...]}
 ```
 
-**Seat layout** — gives human labels. Join to availability on `seat.id == seatId`:
+**Seat layout**, gives human labels. Join to availability on `seat.id == seatId`:
 
 ```json
 {"seatLayout":{"areas":[{"name":{"text":"LUXE"},"rows":[
   {"label":"6","seats":[{"id":"1_1_2","label":"12","rowLabel":"6"}]}]}]}}
 ```
 
-Rows with `"label": null` are aisles/spacers — skip them.
+Rows with `"label": null` are aisles/spacers, skip them.
 
 ## Verified behaviour: the booking window
 

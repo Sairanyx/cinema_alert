@@ -1,4 +1,4 @@
-# cinema-alert — notify me when screenings GO ON SALE
+# cinema-alert, notify me when screenings GO ON SALE
 # ------------------------------------------------------
 # Copy to config.yaml and edit.
 #
@@ -10,7 +10,7 @@
 watches:
   # ---- The Itis IMAX weekend watch ----
   # NOTE: at Itis the premium screen is literally called "IMAX".
-  # ("Odyssey" is a *film* — use title_contains for that, not screen_contains.)
+  # ("Odyssey" is a *film*, use title_contains for that, not screen_contains.)
   - name: "Itis IMAX - Fri/Sat/Sun, not after 7pm"
     cinema: "Itis"              # name fragment or site id (1162)
     screen_contains: ["imax"]   # physical screen
@@ -27,10 +27,10 @@ watches:
   #   title_contains: ["odyssey"]
   #   scan_days: 21
 
-# Notification backends — configure one or more.
+# Notification backends, configure one or more.
 notify:
   # ntfy.sh: free, no signup. Install the ntfy app and subscribe to your topic.
-  # Pick a long random topic — anyone who knows it can read your alerts.
+  # Pick a long random topic, anyone who knows it can read your alerts.
   ntfy:
     server: "https://ntfy.sh"
     topic: "CHANGE-ME-to-something-random-9f3a2b"

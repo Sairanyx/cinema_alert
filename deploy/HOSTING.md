@@ -1,7 +1,7 @@
 # Running it 24/7 for free
 
 Your laptop can't be the watcher if it's closed, and **a phone can't do it
-either** — iOS and Android both kill background apps, so there's no way to poll
+either**, iOS and Android both kill background apps, so there's no way to poll
 every 10 minutes reliably. Your phone is what *receives* alerts (via the ntfy
 app), not what checks.
 
@@ -21,7 +21,7 @@ A genuinely free-forever small Linux server. Not a trial.
 3. Pick an **Always Free eligible** shape (`VM.Standard.E2.1.Micro`, or an
    Ampere ARM shape).
 4. Image: **Ubuntu 22.04**.
-5. Save the SSH private key it offers — you can't download it again.
+5. Save the SSH private key it offers, you can't download it again.
 
 ### 2. Connect
 
@@ -87,7 +87,7 @@ loginctl enable-linger $USER          # keep running after you log out
 
 ### Raspberry Pi / an old laptop
 
-Simplest if you already own one — same install and cron steps as above. Only
+Simplest if you already own one, same install and cron steps as above. Only
 downside is it depends on your home power and internet.
 
 ### Fly.io
@@ -95,14 +95,14 @@ downside is it depends on your home power and internet.
 Small free allowance, deploys from a config file. Needs a card on file and the
 free limits have changed over time.
 
-### GitHub Actions — not recommended
+### GitHub Actions, not recommended
 
 It looks perfect (free, scheduled) but **scheduled workflows are routinely
 delayed 10–30 minutes and are sometimes skipped entirely** when GitHub is busy.
 For catching a ticket drop, that defeats the point.
 
 It also has no persistent disk, so the "what have I already seen" state would
-vanish between runs and you'd get repeat alerts — you'd need an external
+vanish between runs and you'd get repeat alerts, you'd need an external
 database to work around it. On a normal VM a small local file is enough.
 
 ---
@@ -110,7 +110,7 @@ database to work around it. On a normal VM a small local file is enough.
 ## Notes
 
 - **Your ntfy topic is a secret.** Anyone who knows it can read your alerts.
-  `config.yaml` is gitignored for that reason — don't commit it.
+  `config.yaml` is gitignored for that reason, don't commit it.
 - **Don't poll faster than a few minutes.** Every check hits Finnkino's servers.
   10 minutes is plenty to beat other people to a cancellation.
 - **State lives in `~/.cinema_alert_state.json`.** Delete it to be re-alerted

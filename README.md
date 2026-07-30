@@ -21,7 +21,7 @@ Works with any Finnkino cinema in Finland.
 ## Why
 
 Finnkino only sells tickets about a week ahead. The show you want doesn't exist
-yet when you look — and once it does, the good seats go fast. This checks for
+yet when you look, and once it does, the good seats go fast. This checks for
 you and pings your phone.
 
 If a show is already full, people cancel all the time. `seatwatch` catches those
@@ -43,13 +43,12 @@ pip install -e ".[web]"
 cinema-alert-web
 ```
 
-Open <http://localhost:8765> and fill in the form — cinema, screen, days, times,
+Open <http://localhost:8765> and fill in the form, cinema, screen, days, times,
 how many seats and whether they need to be together. It writes your config for
 you, and can send a test notification to check your phone is set up.
 
 There's a **seat map** too: click *Choose seats on a map* to pick exactly which
-seats you'd accept. The layout comes from Finnkino, so it matches the real room
-— aisles, sofa seats and all.
+seats you'd accept. The layout comes from Finnkino, so it matches the real room, aisles, sofa seats and all.
 
 To open it from your phone on the same wifi, use
 `cinema-alert-web --host 0.0.0.0`.
@@ -155,7 +154,7 @@ cinema-alert-seats seats 1162-7942
 ```
 
 **How it spots cancellations:** each run remembers what was free. Next run,
-anything new is a cancellation. The first run stays quiet — it's just recording
+anything new is a cancellation. The first run stays quiet, it's just recording
 a starting point.
 
 **Seats together:** with `together: true` you're only alerted when two
@@ -180,8 +179,8 @@ Both configs use the same filters:
 | `screen_contains` | The screen: `["imax"]`, `["luxe"]` |
 | `format_contains` | The format: `["imax"]`, `["3d"]` |
 | `title_contains` | The film: `["odyssey"]` |
-| `weekdays` | `[fri, sat, sun]` — omit for any day |
-| `earliest_start` / `latest_start` | `"19:00"` — limits on **start** time |
+| `weekdays` | `[fri, sat, sun]`, omit for any day |
+| `earliest_start` / `latest_start` | `"19:00"`, limits on **start** time |
 | `target_weekend` | `"this"` or `"next"` |
 | `scan_days` | Days ahead to look (1–31, default 14) |
 
@@ -211,7 +210,7 @@ schtasks /create /tn "cinema-alert" /sc minute /mo 10 ^
 ```
 
 **Always on, for free:** see [deploy/HOSTING.md](deploy/HOSTING.md) for setting
-it up on a free Oracle Cloud server. (Your phone can't do this — iOS kills
+it up on a free Oracle Cloud server. (Your phone can't do this, iOS kills
 background apps, so it can only receive the alerts.)
 
 It remembers what it already told you in `~/.cinema_alert_state.json`, so you
@@ -223,17 +222,17 @@ won't get the same alert twice. No database needed.
 
 Set up any of these under `notify:`:
 
-- **ntfy** — free, no account. Keep your topic name long and random, since
+- **ntfy**, free, no account. Keep your topic name long and random, since
   anyone who knows it can read your alerts.
-- **Telegram** — make a bot with [@BotFather](https://t.me/botfather).
-- **Email** — any SMTP server, e.g. a Gmail app password.
+- **Telegram**, make a bot with [@BotFather](https://t.me/botfather).
+- **Email**, any SMTP server, e.g. a Gmail app password.
 
 ---
 
 ## How it works
 
 Finnkino's old public XML API is gone (every URL returns 404). This uses their
-current backend, which needs a token — but the site publishes that token in its
+current backend, which needs a token, but the site publishes that token in its
 own homepage, so no login is needed. Seat data comes back as JSON, so there's no
 browser automation or screen-scraping involved.
 
@@ -248,4 +247,4 @@ Details: [API_NOTES.md](API_NOTES.md).
   explains how to find the new endpoints if that happens.
 - Check every few minutes, not every few seconds.
 
-MIT licensed — see [LICENSE](LICENSE).
+MIT licensed, see [LICENSE](LICENSE).
