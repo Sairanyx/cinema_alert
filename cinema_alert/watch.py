@@ -43,6 +43,9 @@ class Watch:
     format_contains: list[str] = field(default_factory=list)   # "imax", "3d"
     title_contains: list[str] = field(default_factory=list)
     weekdays: list[int] = field(default_factory=list)          # empty = any
+    # Specific calendar dates picked in the UI. When set, only these dates
+    # count — weekdays/target_weekend/scan_days are ignored.
+    dates: list[dt.date] = field(default_factory=list)
     earliest_start: dt.time | None = None
     latest_start: dt.time | None = None
     scan_days: int = 14
@@ -93,6 +96,18 @@ class Watch:
         # `auditorium_contains` was the old key; keep accepting it.
         screens = as_list(d.get("screen_contains") or d.get("auditorium_contains"))
 
+        dates = []
+        for raw in (d.get("dates") or []):
+            if isinstance(raw, dt.date):
+                dates.append(raw)
+                continue
+            try:
+                dates.append(dt.date.fromisoformat(str(raw)))
+            except ValueError:
+                raise SystemExit(
+                    f"Bad date '{raw}' in watch '{d.get('name')}' "
+                    f"(expected YYYY-MM-DD).")
+
         return Watch(
             name=str(d["name"]),
             cinema=str(d["cinema"]),
@@ -100,6 +115,7 @@ class Watch:
             format_contains=as_list(d.get("format_contains")),
             title_contains=as_list(d.get("title_contains")),
             weekdays=weekdays,
+            dates=sorted(set(dates)),
             earliest_start=parse_time(d.get("earliest_start")),
             latest_start=parse_time(d.get("latest_start")),
             scan_days=num("scan_days", 14),
@@ -109,7 +125,11 @@ class Watch:
 
     def matches(self, s: Showtime, wanted_dates: set[dt.date] | None) -> bool:
         when = s.starts_at
-        if wanted_dates is not None and when.date() not in wanted_dates:
+        # Explicitly picked dates win over every other date rule.
+        if self.dates:
+            if when.date() not in set(self.dates):
+                return False
+        elif wanted_dates is not None and when.date() not in wanted_dates:
             return False
         if self.weekdays and when.weekday() not in self.weekdays:
             return False
@@ -159,7 +179,11 @@ def scan_watch(api: FinnkinoAPI, w: Watch, today: dt.date | None = None):
     today = today or dt.date.today()
 
     wanted = weekend_dates(w.target_weekend, today) if w.target_weekend else None
-    if wanted:
+    if w.dates:
+        # Specific dates picked in the calendar — fetch exactly those, and skip
+        # any that have already passed.
+        dates = [d for d in w.dates if d >= today]
+    elif wanted:
         # Only fetch the days we actually care about.
         dates = sorted(d for d in wanted if d >= today)
     else:
