@@ -16,7 +16,100 @@ for HTML/CSS/JS.
 
 ---
 
-## TONIGHT, the queue
+## NEXT SESSION: the cinematic redesign
+
+Turn the form into a scroll-driven cinema experience. The concept holds
+together because the ticket doesn't just animate, it *becomes* the interface.
+
+### The opening (1 to 1.5s, no longer)
+
+Viewer sits back in a dark auditorium, seats in the foreground, screen small in
+the distance. Camera pushes slowly toward the screen. Projector light, dust,
+subtle room glow.
+
+A CinemaAlert ticket appears centre, tears along its perforated edge, tilts in
+3D, flies toward the screen, expands into the first frame of the app. Projector
+flickers on. Scrolling unlocks.
+
+Line on the ticket: **"Your seat is waiting."**
+
+### The main page
+
+Auditorium stays pinned; content moves *inside* the screen. Each step enters
+like a new scene, the previous one cuts or fades away. Auditorium lighting
+shifts subtly to match. Scroll progress reads like a film timeline.
+
+Five scenes replacing the current all-at-once form:
+
+1. **Choose the alert** — two large choices styled as film posters / title cards
+2. **Choose the screening** — cinema, format, film. Posters slide across like a
+   reel.
+3. **Choose your seats** — miniature auditorium map: count, rows, area,
+   accessibility
+4. **Notification details** — deliberately plain. Animation must not make typing
+   awkward.
+5. **Confirmation** — "Your watcher is now running", then the details as a
+   ticket or booking receipt
+
+### Visual rule that makes it work
+
+Realistic auditorium **frame**, stylised graphic app **inside the screen**.
+Photorealism everywhere would wreck usability. Inside stays: dark charcoal,
+muted cream, CinemaAlert red, condensed display type, perforations, film strips,
+projector grain, slightly imperfect analogue motion.
+
+### Technical approach
+
+- `position: sticky` cinema stage, roughly 500 to 700vh of scroll
+- One timeline driving both camera and scenes
+- CSS transforms for scale, perspective, opacity
+- GSAP ScrollTrigger for the sequencing
+- Lenis for smooth scroll only
+- SVG or CSS mask for the ticket tear
+- Video/WebGL only where it genuinely earns its place
+
+```html
+<main class="cinema-experience">
+  <section class="intro"><div class="ticket">...</div></section>
+  <section class="auditorium-scroll">
+    <div class="auditorium-sticky">
+      <div class="cinema-screen">
+        <section class="scene scene-alert">...</section>
+        <section class="scene scene-film">...</section>
+        <section class="scene scene-seats">...</section>
+        <section class="scene scene-contact">...</section>
+        <section class="scene scene-confirmation">...</section>
+      </div>
+      <div class="cinema-seats"></div>
+    </div>
+  </section>
+</main>
+```
+
+### Non-negotiable: the escape hatch
+
+A **"Skip intro / Quick setup"** control that drops straight to the plain
+accessible form. Protects repeat visitors, mobile, reduced-motion users, and
+anyone who just wants an alert set up in thirty seconds.
+
+First visit feels like a film. Every visit after that feels like a tool.
+
+### Honest risks to weigh before building
+
+- **Scroll-jacking is the most complained-about pattern on the web.** The skip
+  control and `prefers-reduced-motion` support aren't nice-to-haves here.
+- **Forms inside animated frames get fiddly** — focus, keyboard, mobile
+  viewport, on-screen keyboards covering fields. Scene 4 especially should stay
+  close to plain.
+- **GSAP + Lenis is roughly 100KB** on a page that's currently tiny.
+- Keep the working form intact behind the skip route, so a broken animation
+  never blocks setting an alert.
+- The browser tests in `tests/` cover the current UI. They'll need rewriting for
+  the scenes, and the escape-hatch form should stay covered throughout.
+
+---
+
+## Earlier queue (done)
 
 ### 1. Split the two features properly  ← biggest one
 
