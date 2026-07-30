@@ -53,6 +53,46 @@
 
 * { box-sizing: border-box; }
 
+/* ---------------- custom cursors ----------------
+   The numbers after the url are the hotspot: which pixel actually clicks.
+   They're taken from the artwork (arrow tip, fingertip), not guessed.
+   `auto` at the end is the fallback if the image fails to load. */
+
+body,
+.card,
+.hero {
+  cursor: url("/img/cursor-32.png") 3 3, auto;
+}
+
+/* Anything clickable gets the hand. */
+button,
+select,
+.days button,
+.tabs button,
+.quickpick button,
+.cal-day,
+.seat.free,
+.seat.plain,
+.rowlabel,
+label.check,
+.check input {
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
+}
+
+/* Text fields get the I-beam. Its hotspot is the CENTRE (15 15), not the top
+   corner — an I-beam clicks from the middle of the bar, so the caret lands
+   between the right two characters. */
+input[type=text],
+input[type=time] {
+  cursor: url("/img/cursor-text-32.png") 15 15, text;
+}
+
+button:disabled,
+.seat.gap,
+.cal-day.blank {
+  cursor: default;
+}
+
 body {
   margin: 0;
   padding: 0 1rem 5rem;
@@ -89,24 +129,34 @@ body {
       transparent 70%);
 }
 
-/* The seats photo, anchored to the bottom of the viewport where seats
-   actually are. Fades out upward so the form never sits on top of it. */
+/* The seats photo sits along the bottom of the viewport. Height follows the
+   image's own aspect ratio (1920x660) so it's never stretched — stretching a
+   short image up to 55vh was what made it look soft. `contain` keeps every
+   pixel 1:1 on wide screens; the width cap stops it ballooning on ultrawides. */
+/* The image is now a tight 3000x272 strip of just seats, so the element uses
+   that same ratio — no empty space, no stretching, and every pixel is seats. */
 .theatre-seats {
   position: absolute;
   inset: auto 0 0 0;
-  height: 55vh;
-  background-image: url("/img/seats.jpg");
-  background-size: cover;
+  aspect-ratio: 3000 / 272;
+  min-height: 130px;
+  background-image: url("/img/seats.png");
+  background-size: 100% 100%;
   background-position: center bottom;
-  opacity: .38;
-  -webkit-mask-image: linear-gradient(to bottom,
-      transparent 0%, rgba(0,0,0,.5) 45%, #000 100%);
-          mask-image: linear-gradient(to bottom,
-      transparent 0%, rgba(0,0,0,.5) 45%, #000 100%);
+  background-repeat: no-repeat;
+  opacity: .55;
+  /* Soften only the very top edge so it sits into the dark rather than
+     ending in a hard line. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
+          mask-image: linear-gradient(to bottom, transparent 0%, #000 45%);
+}
+
+@media (max-width: 900px) {
+  .theatre-seats { opacity: .4; }
 }
 
 @media (prefers-color-scheme: light) {
-  .theatre-seats { opacity: .22; }
+  .theatre-seats { opacity: .32; }
 }
 
 /* ---------------- hero ---------------- */
@@ -245,7 +295,7 @@ main {
   background: var(--card);
   color: var(--muted);
   font: inherit;
-  cursor: pointer;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
   overflow: hidden;
   transition: border-color .18s, color .18s, transform .12s;
 }
@@ -361,7 +411,7 @@ input[type=text], input[type=time], select {
 
 /* custom chevron, since the native one can't be themed */
 select {
-  cursor: pointer;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
   padding-right: 2.2rem;
   background-image:
     linear-gradient(45deg, transparent 50%, currentColor 50%),
@@ -373,6 +423,126 @@ select {
   background-repeat: no-repeat;
 }
 select option { background: var(--card); color: var(--text); }
+
+/* ---------------- custom dropdown ----------------
+   The OS draws a native select's list, so its blue highlight and square
+   corners can't be styled. select.js swaps the visible part for our own
+   markup and keeps the real <select> as the source of truth. */
+
+.sel { position: relative; display: block; margin-top: .45rem; }
+
+/* The real select: still there for its value and events, but takes up no
+   space and can't be seen or clicked. Getting this wrong shows BOTH the
+   native control and ours. */
+.sel > select {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  clip-path: inset(50%);
+}
+
+.sel-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  margin: 0;
+  padding: .7rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: .95rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
+  transition: border-color .16s, box-shadow .16s;
+}
+.sel-btn:hover { border-color: var(--muted); }
+.sel-btn.placeholder { color: var(--muted); }
+.sel.open .sel-btn {
+  border-color: var(--accent);
+  box-shadow: var(--ring);
+}
+
+.sel-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sel-arrow {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg) translate(-2px, -2px);
+  transition: transform .18s, border-color .18s;
+}
+.sel.open .sel-arrow {
+  transform: rotate(-135deg) translate(-3px, -3px);
+  border-color: var(--accent);
+}
+
+.sel-list {
+  position: absolute;
+  z-index: 70;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: .3rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px);
+  transition: opacity .15s, transform .15s, visibility .15s;
+}
+.sel.open .sel-list { opacity: 1; visibility: visible; transform: none; }
+.sel.up .sel-list { top: auto; bottom: calc(100% + 6px); }
+
+.sel-item {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: .5rem .65rem;
+  border: none;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text);
+  font-family: var(--body);
+  font-size: .9rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
+  transition: background .1s, color .1s;
+}
+.sel-item:hover { background: var(--hover); }
+.sel-item.on {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.sel-list::-webkit-scrollbar { width: 10px; }
+.sel-list::-webkit-scrollbar-track { background: none; }
+.sel-list::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border: 3px solid var(--card);
+  border-radius: 10px;
+}
 
 input:focus, select:focus {
   outline: none;
@@ -407,7 +577,7 @@ input:focus, select:focus {
   font-size: 1rem;
   letter-spacing: .07em;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
   transition: background .16s, border-color .16s, color .16s, transform .1s;
 }
 .days button:hover { border-color: var(--muted); color: var(--text); }
@@ -416,6 +586,199 @@ input:focus, select:focus {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-text);
+}
+
+/* ---------------- active alert pills ---------------- */
+
+.active {
+  display: flex;
+  gap: .45rem;
+  flex-wrap: wrap;
+  margin-top: .9rem;
+}
+
+/* `backdrop-filter` on .card creates a stacking context, so the hover card
+   can't escape its own card however high its z-index is — later cards paint
+   over it. Lifting the whole card while it's hovered is what actually works. */
+#modeCard { position: relative; z-index: 1; }
+#modeCard:has(.pill.has-card:hover),
+#modeCard.lift { z-index: 60; }
+.pill {
+  position: relative;
+  padding: .28rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .03em;
+  color: var(--muted);
+}
+.pill.on {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+/* Keeps the arrow: hovering only reveals info, it isn't clickable, and the
+   hand would promise a click that never happens. */
+.pill.has-card { cursor: url("/img/cursor-32.png") 3 3, auto; }
+
+/* Hover card showing what the saved alert actually watches for. */
+/* Sits BELOW the pill: the pill is near the top of the card, so opening
+   upward covered the tabs you were just reading. */
+.ac {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 9px);
+  left: 0;
+  width: max-content;
+  max-width: 19rem;
+  padding: .75rem .85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-size: .74rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-5px);
+  transition: opacity .18s ease, transform .18s ease, visibility .18s;
+  pointer-events: none;
+}
+.pill.has-card:hover .ac,
+.pill.has-card:focus-visible .ac {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* little arrow pointing up at the pill */
+.ac::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 1.4rem;
+  border: 5px solid transparent;
+  border-bottom-color: var(--line);
+}
+
+.ac-title {
+  display: block;
+  margin-bottom: .45rem;
+  padding-bottom: .4rem;
+  border-bottom: 1px dashed var(--line);
+  font-family: var(--display);
+  font-size: .9rem;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.ac-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .12rem 0;
+}
+.ac-row span { color: var(--muted); }
+.ac-row b { font-weight: 600; text-align: right; }
+
+@media (max-width: 560px) {
+  /* Keep the card on screen on narrow viewports. */
+  .ac { max-width: 15rem; }
+}
+
+/* ---------------- calendar ---------------- */
+
+.cal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem;
+  margin: 1.2rem 0 .5rem;
+}
+.cal-title {
+  font-family: var(--display);
+  font-size: 1rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.cal-sum { font-size: .76rem; color: var(--muted); }
+.cal-sum.ok { color: var(--ok); }
+
+.cal {
+  display: flex;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.cal-month { flex: 1 1 15rem; min-width: 14rem; }
+
+.cal-month-name {
+  font-family: var(--display);
+  font-size: .92rem;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: .4rem;
+}
+
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.cal-dow {
+  text-align: center;
+  font-size: .62rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  color: var(--muted);
+  padding-bottom: .2rem;
+}
+
+.cal-day {
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--bg-2);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
+  transition: background .12s, border-color .12s, transform .08s;
+}
+.cal-day:hover { border-color: var(--accent); transform: scale(1.08); }
+
+/* Nothing on sale that day — still selectable, since that's exactly what
+   the on-sale watcher is waiting for. */
+.cal-day.empty { color: var(--muted); opacity: .45; }
+
+/* Every showing that day is sold out. */
+.cal-day.soldout { box-shadow: inset 0 -2px 0 var(--err); }
+
+.cal-day.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  opacity: 1;
+}
+
+.cal-day.blank {
+  background: none;
+  border: none;
+  cursor: default;
+  pointer-events: none;
 }
 
 /* ---------------- checkbox ---------------- */
@@ -429,13 +792,13 @@ input:focus, select:focus {
   font-weight: 400;
   letter-spacing: normal;
   text-transform: none;
-  cursor: pointer;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
 }
 .check input {
   margin-top: .28rem;
   width: 1rem; height: 1rem;
   accent-color: var(--accent);
-  cursor: pointer;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
 }
 
 .row { display: flex; gap: .5rem; align-items: flex-start; }
@@ -452,7 +815,7 @@ button.primary, button.ghost {
   font-weight: 400;
   letter-spacing: .06em;
   text-transform: uppercase;
-  cursor: pointer;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
   transition: filter .16s, background .16s, border-color .16s, transform .1s;
 }
 button.primary {
@@ -575,7 +938,7 @@ code {
   font-size: .64rem;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  cursor: pointer;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
 }
 .rowlabel:hover { color: var(--accent); }
 
@@ -590,8 +953,8 @@ code {
   cursor: default;
   transition: background .12s, transform .08s;
 }
-.seat.free  { background: #7fc79b; cursor: pointer; }
-.seat.plain { background: #bdb9b1; cursor: pointer; }
+.seat.free  { background: #7fc79b; cursor: url("/img/hand-pointer-32.png") 11 0, pointer; }
+.seat.plain { background: #bdb9b1; cursor: url("/img/hand-pointer-32.png") 11 0, pointer; }
 .seat.free:hover, .seat.plain:hover { transform: scale(1.18); }
 .seat.want  { background: var(--accent); }
 .seat.acc   { background: #6ba5d8; }
@@ -619,7 +982,7 @@ code {
   font-family: var(--body);
   font-size: .76rem;
   font-weight: 500;
-  cursor: pointer;
+  cursor: url("/img/hand-pointer-32.png") 11 0, pointer;
   transition: border-color .16s, color .16s;
 }
 .quickpick button:hover { border-color: var(--accent); color: var(--text); }

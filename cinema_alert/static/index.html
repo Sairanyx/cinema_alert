@@ -44,6 +44,13 @@
         <span>Watch a show that's already selling for freed-up seats</span>
       </button>
     </div>
+
+    <p class="note" style="margin:1rem 0 0">
+      These are two separate alerts. Set up one, or both. Each is saved on its
+      own and runs independently.
+    </p>
+
+    <div class="active" id="activeAlerts"></div>
   </section>
 
   <!-- ---------------- what ---------------- -->
@@ -94,7 +101,21 @@
       <button type="button" data-day="sat">Sat</button>
       <button type="button" data-day="sun">Sun</button>
     </div>
-    <p class="subhint">Leave all off for any day.</p>
+    <p class="subhint">
+      Tap weekdays for a repeating rule, or pick exact dates below.
+      Leave both empty for any day.
+    </p>
+
+    <div class="cal-head">
+      <span class="cal-title">Pick exact dates</span>
+      <span class="cal-sum" id="calSummary"></span>
+    </div>
+    <div class="cal" id="calendar"></div>
+    <div class="quickpick" id="calQuick">
+      <button type="button" data-cal="clear">Clear dates</button>
+      <button type="button" data-cal="weekends">All weekends</button>
+      <button type="button" data-cal="withshows">Days with showings</button>
+    </div>
 
     <div class="grid">
       <label>
@@ -107,8 +128,8 @@
       </label>
     </div>
 
-    <label>
-      How far ahead
+    <label id="windowWrap">
+      How far ahead <span class="hint">used when no exact dates are picked</span>
       <select id="window">
         <option value="14" selected>Any day in the next 2 weeks</option>
         <option value="7">Any day in the next week</option>
@@ -119,8 +140,8 @@
     </label>
   </section>
 
-  <!-- ---------------- seats ---------------- -->
-  <section class="card">
+  <!-- ---------------- seats (cancellations only) ---------------- -->
+  <section class="card" id="seatsCard" hidden>
     <h2><span class="step">4</span> Seats</h2>
 
     <div class="grid">
@@ -236,5 +257,6 @@ python -m cinema_alert.seatwatch run</code></pre>
 </footer>
 
 <script src="/app.js"></script>
+<script src="/select.js"></script>
 </body>
 </html>

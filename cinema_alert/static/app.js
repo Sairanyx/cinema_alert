@@ -113,6 +113,172 @@ function selectedDays() {
     .map((b) => b.dataset.day);
 }
 
+// ---------------- calendar ----------------
+//
+// Same interaction as the seat map: click one, or hold and drag across many.
+// Dates with no showings still appear (greyed) — for the on-sale watcher those
+// empty days are exactly what you're waiting to be filled.
+
+let chosenDates = new Set();     // "2026-08-07"
+let dayInfo = new Map();         // date -> {count, sold_out}
+let calDragging = false, calDragged = false, calAdding = true;
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+                "August", "September", "October", "November", "December"];
+
+async function loadCalendar() {
+  const box = $("calendar");
+  const site = $("cinema").value;
+  if (!site) {
+    box.innerHTML = `<p class="subhint">Pick a cinema to see dates.</p>`;
+    return;
+  }
+  box.innerHTML = `<p class="subhint">Loading dates…</p>`;
+  try {
+    const screen = $("screen").value;
+    const film = $("customFilm").checked ? $("title").value.trim()
+                                         : $("film").value.trim();
+    let q = `/api/dates?site=${encodeURIComponent(site)}&days=42`;
+    if (screen) q += `&screen=${encodeURIComponent(screen)}`;
+    if (film) q += `&film=${encodeURIComponent(film)}`;
+    const days = await api(q);
+    dayInfo = new Map(days.map((d) => [d.date, d]));
+    drawCalendar(days);
+  } catch (e) {
+    box.innerHTML = `<p class="subhint">Couldn't load dates: ${e.message}</p>`;
+  }
+}
+
+function drawCalendar(days) {
+  const box = $("calendar");
+  box.innerHTML = "";
+  if (!days.length) return;
+
+  // Group by month so the grid reads like a real calendar.
+  const months = new Map();
+  days.forEach((d) => {
+    const key = d.date.slice(0, 7);
+    if (!months.has(key)) months.set(key, []);
+    months.get(key).push(d);
+  });
+
+  months.forEach((list, key) => {
+    const [y, m] = key.split("-").map(Number);
+    const block = document.createElement("div");
+    block.className = "cal-month";
+
+    const h = document.createElement("div");
+    h.className = "cal-month-name";
+    h.textContent = `${MONTHS[m - 1]} ${y}`;
+    block.appendChild(h);
+
+    const grid = document.createElement("div");
+    grid.className = "cal-grid";
+
+    ["M", "T", "W", "T", "F", "S", "S"].forEach((d) => {
+      const el = document.createElement("span");
+      el.className = "cal-dow";
+      el.textContent = d;
+      grid.appendChild(el);
+    });
+
+    // Blank cells so the 1st lands on the right weekday (Monday first).
+    const first = new Date(list[0].date + "T00:00:00");
+    const offset = (first.getDay() + 6) % 7;
+    const firstDom = first.getDate();
+    for (let i = 0; i < offset + (firstDom - 1); i++) {
+      const blank = document.createElement("span");
+      blank.className = "cal-day blank";
+      grid.appendChild(blank);
+    }
+
+    list.forEach((d) => {
+      const day = new Date(d.date + "T00:00:00");
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "cal-day"
+        + (d.count ? "" : " empty")
+        + (d.sold_out ? " soldout" : "")
+        + (chosenDates.has(d.date) ? " on" : "");
+      el.dataset.date = d.date;
+      el.textContent = day.getDate();
+      el.title = d.count
+        ? `${d.count} showing${d.count > 1 ? "s" : ""}`
+          + (d.sold_out ? " — all sold out" : "")
+        : "nothing on sale yet";
+
+      el.addEventListener("click", () => { if (!calDragged) toggleDate(d.date); });
+      el.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        calDragging = true;
+        calDragged = false;
+        calAdding = !chosenDates.has(d.date);
+        applyDateDrag(d.date);
+      });
+      el.addEventListener("mouseenter", () => {
+        if (calDragging) { calDragged = true; applyDateDrag(d.date); }
+      });
+      grid.appendChild(el);
+    });
+
+    block.appendChild(grid);
+    box.appendChild(block);
+  });
+
+  updateCalSummary();
+}
+
+document.addEventListener("mouseup", () => {
+  calDragging = false;
+  setTimeout(() => { calDragged = false; }, 0);
+});
+
+function applyDateDrag(date) {
+  if (calAdding) chosenDates.add(date);
+  else chosenDates.delete(date);
+  paintCalendar();
+}
+
+function toggleDate(date) {
+  if (chosenDates.has(date)) chosenDates.delete(date);
+  else chosenDates.add(date);
+  paintCalendar();
+}
+
+function paintCalendar() {
+  document.querySelectorAll("#calendar .cal-day[data-date]").forEach((el) => {
+    el.classList.toggle("on", chosenDates.has(el.dataset.date));
+  });
+  updateCalSummary();
+}
+
+function updateCalSummary() {
+  const n = chosenDates.size;
+  const el = $("calSummary");
+  el.textContent = n ? `${n} date${n > 1 ? "s" : ""} picked` : "";
+  el.className = "cal-sum" + (n ? " ok" : "");
+  // Exact dates override the "how far ahead" dropdown, so dim it.
+  const w = $("windowWrap");
+  if (w) w.style.opacity = n ? ".45" : "1";
+}
+
+$("calQuick").addEventListener("click", (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  const what = btn.dataset.cal;
+  if (what === "clear") chosenDates.clear();
+  if (what === "weekends") {
+    dayInfo.forEach((info, date) => {
+      const wd = new Date(date + "T00:00:00").getDay();
+      if (wd === 0 || wd === 5 || wd === 6) chosenDates.add(date);
+    });
+  }
+  if (what === "withshows") {
+    dayInfo.forEach((info, date) => { if (info.count) chosenDates.add(date); });
+  }
+  paintCalendar();
+});
+
 // ---------------- build the config ----------------
 
 function buildWatch() {
@@ -144,7 +310,10 @@ function buildWatch() {
   if ($("earliest").value) w.earliest_start = $("earliest").value;
   if ($("latest").value) w.latest_start = $("latest").value;
 
-  if (win === "next" || win === "this") {
+  if (chosenDates.size) {
+    // Exact dates win — the backend ignores weekday/window rules when set.
+    w.dates = [...chosenDates].sort();
+  } else if (win === "next" || win === "this") {
     w.target_weekend = win;
   } else {
     // Never send NaN/null — the field can be empty or hidden.
@@ -168,34 +337,27 @@ function buildPrefs() {
   return Object.keys(prefs).length ? prefs : null;
 }
 
+/* One feature at a time. The server only rewrites that feature's file, so
+   saving the on-sale alert can never clobber the cancellation alert. */
 function buildPayload() {
   const watch = buildWatch();
   const topic = $("topic").value.trim();
   const notify = topic ? { ntfy: { topic, priority: "high", tags: "clapper" } } : {};
 
-  // "sale" writes config.yaml (new screenings), "cancel" writes
-  // seatwatch.yaml (freed-up seats). They're separate jobs.
-  const payload = { notify, watches: [], shows: [] };
-
   if (mode === "sale") {
-    payload.watches = [watch];
-    // Seat preferences are remembered for when it does go on sale.
-    if (chosenRows.size || chosenSeats.size) {
-      const p = buildPrefs();
-      if (p) payload.watches[0].preferred_seats = p;
-    }
-  } else {
-    const seatWatch = { ...watch };
-    seatWatch.seats_needed = parseInt($("seatsNeeded").value, 10);
-    seatWatch.together = $("together").value === "true";
-    const acc = $("accessible").value;
-    if (acc !== "exclude") seatWatch.accessible = acc;
-
-    const p = buildPrefs();
-    if (p) seatWatch.preferred_seats = p;
-    payload.shows = [seatWatch];
+    // No seats here: nothing is on sale yet, so there are none to choose.
+    return { feature: "sale", notify, entries: [watch] };
   }
-  return payload;
+
+  const seatWatch = { ...watch };
+  seatWatch.seats_needed = parseInt($("seatsNeeded").value, 10);
+  seatWatch.together = $("together").value === "true";
+  const acc = $("accessible").value;
+  if (acc !== "exclude") seatWatch.accessible = acc;
+  const p = buildPrefs();
+  if (p) seatWatch.preferred_seats = p;
+
+  return { feature: "cancel", notify, entries: [seatWatch] };
 }
 
 // ---------------- actions ----------------
@@ -209,9 +371,15 @@ function setStatus(msg, isError) {
 $("cinema").addEventListener("change", async () => {
   await loadScreens();
   await loadFilms();
+  await loadCalendar();
 });
-// Narrowing to a screen changes which films are on offer.
-$("screen").addEventListener("change", loadFilms);
+// Narrowing to a screen changes which films are on offer, and which dates
+// have showings.
+$("screen").addEventListener("change", async () => {
+  await loadFilms();
+  await loadCalendar();
+});
+$("film").addEventListener("change", loadCalendar);
 
 $("dice").addEventListener("click", () => {
   const rand = Math.random().toString(36).slice(2, 10);
@@ -294,9 +462,11 @@ $("saveBtn").addEventListener("click", async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(buildPayload()),
     });
-    setStatus(`Saved ${res.written.join(" and ")}.`);
+    const what = mode === "sale" ? "On-sale alert" : "Cancellation alert";
+    setStatus(`${what} saved to ${res.written}.`);
     $("savedDir").textContent = res.dir;
     $("nextSteps").hidden = false;
+    await updateActiveAlerts();
     $("nextSteps").scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (e) {
     setStatus(e.message, true);
@@ -337,17 +507,16 @@ $("tabs").addEventListener("click", (e) => {
   applyMode();
 });
 
-function applyMode() {
+async function applyMode() {
   const cancelling = mode === "cancel";
-  // Both modes need the picker, but they mean different things: which ROOM
-  // (on sale) vs which SCREENING (cancellations).
-  $("mapShowWrap").hidden = false;
-  $("mapShowWrap").childNodes[0].nodeValue =
-    cancelling ? "Showing seats for " : "Room ";
 
-  // Both modes need a date range — it decides which shows to watch. In
-  // cancellation mode a future weekend makes no sense though, since only
-  // shows already on sale have seats to free up.
+  // Seats only exist for shows that are already selling. In "sale" mode there
+  // is literally nothing to pick, so the whole seat card goes away.
+  $("seatsCard").hidden = !cancelling;
+  $("mapWrap").hidden = true;
+
+  // A future weekend makes no sense for cancellations — only shows already on
+  // sale have seats that can free up.
   const winSel = $("window");
   [...winSel.options].forEach((o) => {
     if (o.value === "next" || o.value === "this") o.hidden = cancelling;
@@ -356,13 +525,14 @@ function applyMode() {
     winSel.value = "14";
   }
 
-  $("pickBtn").textContent = cancelling
-    ? "Choose seats to watch"
-    : "Choose where you'd like to sit";
-  document.querySelector('[data-pick="all"]').textContent =
-    cancelling ? "Select all" : "Anywhere is fine";
-  if (!$("mapWrap").hidden) refreshMap();
-  updatePickSummary();
+  $("saveBtn").textContent = cancelling
+    ? "Save cancellation alert"
+    : "Save on-sale alert";
+
+  // Each feature is a separate alert with its own saved settings, so switching
+  // tabs loads that feature's config rather than carrying the other's over.
+  await restore();
+  updateActiveAlerts();
 }
 
 $("pickBtn").addEventListener("click", async () => {
@@ -712,10 +882,132 @@ function updatePickSummary() {
 
 // ---------------- restore existing config ----------------
 
-async function restore() {
+/* Clear every field, so switching features never leaves the other one's
+   values behind. */
+function resetForm() {
+  $("cinema").value = "";
+  $("screen").innerHTML = `<option value="">Any screen</option>`;
+  $("film").innerHTML = `<option value="">Any film</option>`;
+  $("filmHint").textContent = "";
+  $("customFilm").checked = false;
+  $("titleWrap").hidden = true;
+  $("film").closest("label").hidden = false;
+  $("title").value = "";
+  $("earliest").value = "";
+  $("latest").value = "";
+  $("window").value = "14";
+  document.querySelectorAll("#days button").forEach((b) => b.classList.remove("on"));
+  chosenDates.clear();
+  chosenSeats.clear();
+  chosenRows.clear();
+  lastMap = null;
+  $("calendar").innerHTML = `<p class="subhint">Pick a cinema to see dates.</p>`;
+  $("seatsNeeded").value = "2";
+  $("together").value = "true";
+  $("accessible").value = "exclude";
+  $("preview").innerHTML = "";
+  $("status").textContent = "";
+  updateCalSummary();
+  updatePickSummary();
+}
+
+/* Show which alerts already exist, so it's obvious these are two separate
+   things and which of them are live. */
+const WEEKDAY_NAMES = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu",
+                        fri: "Fri", sat: "Sat", sun: "Sun" };
+
+/* Plain-English summary of a saved alert, for the hover card. */
+function describeAlert(w, isCancel) {
+  const rows = [];
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  if (w.screen_contains?.length) {
+    rows.push(["Screen", w.screen_contains.map(cap).join(", ")]);
+  }
+  if (w.title_contains?.length) {
+    rows.push(["Film", w.title_contains.map(cap).join(", ")]);
+  }
+
+  if (w.dates?.length) {
+    const ds = w.dates.map((d) => {
+      const t = new Date(d + "T00:00:00");
+      return `${t.getDate()}.${t.getMonth() + 1}`;
+    });
+    rows.push(["Dates", ds.length > 5
+      ? `${ds.slice(0, 5).join(", ")} +${ds.length - 5} more`
+      : ds.join(", ")]);
+  } else if (w.weekdays?.length) {
+    rows.push(["Days", w.weekdays.map((d) => WEEKDAY_NAMES[d] || d).join(", ")]);
+  }
+
+  const time = [];
+  if (w.earliest_start) time.push(`After ${w.earliest_start}`);
+  if (w.latest_start) time.push(`Before ${w.latest_start}`);
+  if (time.length) rows.push(["Starts", time.join(", ")]);
+
+  if (!w.dates?.length) {
+    if (w.target_weekend) rows.push(["Window", `${cap(w.target_weekend)} weekend`]);
+    else if (w.scan_days) rows.push(["Window", `Next ${w.scan_days} days`]);
+  }
+
+  if (isCancel) {
+    const seats = `${w.seats_needed || 1} seat${w.seats_needed > 1 ? "s" : ""}`;
+    rows.push(["Wants", w.together === false ? seats : `${seats} together`]);
+    const p = w.preferred_seats || {};
+    if (p.rows?.length) rows.push(["Rows", p.rows.join(", ")]);
+    if (p.seats?.length) {
+      rows.push(["Seats", p.seats.length > 6
+        ? `${p.seats.length} picked` : p.seats.join(", ")]);
+    }
+  }
+  return rows;
+}
+
+async function updateActiveAlerts() {
+  const box = $("activeAlerts");
+  if (!box) return;
   try {
     const cfg = await api("/api/config");
-    const w = cfg.watches?.[0];
+    const made = [];
+
+    const add = (entry, label, isCancel) => {
+      const rows = describeAlert(entry, isCancel)
+        .map(([k, v]) => `<div class="ac-row"><span>${k}</span><b>${v}</b></div>`)
+        .join("");
+      made.push(
+        `<span class="pill on has-card">${label}
+           <span class="ac">
+             <span class="ac-title">${entry.name || label}</span>
+             ${rows}
+           </span>
+         </span>`);
+    };
+
+    if (cfg.watches?.length) add(cfg.watches[0], "New tickets alert", false);
+    if (cfg.shows?.length) add(cfg.shows[0], "Cancellation alert", true);
+
+    box.innerHTML = made.length
+      ? made.join("")
+      : `<span class="pill">No alerts saved yet</span>`;
+
+    // Fallback for browsers without :has() — lift the card so the hover
+    // popup isn't painted over by the sections below it.
+    const card = $("modeCard");
+    box.querySelectorAll(".pill.has-card").forEach((p) => {
+      p.addEventListener("mouseenter", () => card.classList.add("lift"));
+      p.addEventListener("mouseleave", () => card.classList.remove("lift"));
+    });
+  } catch {
+    box.innerHTML = "";
+  }
+}
+
+async function restore() {
+  resetForm();
+  try {
+    const cfg = await api("/api/config");
+    // Load only THIS feature's saved settings.
+    const w = mode === "sale" ? cfg.watches?.[0] : cfg.shows?.[0];
     const topic = cfg.notify?.ntfy?.topic;
     if (topic) $("topic").value = topic;
     if (!w) return;
@@ -754,12 +1046,15 @@ async function restore() {
     if (w.target_weekend) $("window").value = w.target_weekend;
     else if (w.scan_days) $("window").value = String(w.scan_days);
 
-    const s = cfg.shows?.[0];
-    if (s) {
-      if (s.seats_needed) $("seatsNeeded").value = String(s.seats_needed);
-      $("together").value = s.together === false ? "false" : "true";
-      if (s.accessible) $("accessible").value = s.accessible;
-      const p = s.preferred_seats || {};
+    (w.dates || []).forEach((d) => chosenDates.add(String(d)));
+    await loadCalendar();
+
+    // Seat settings only apply to the cancellation feature.
+    if (mode === "cancel") {
+      if (w.seats_needed) $("seatsNeeded").value = String(w.seats_needed);
+      $("together").value = w.together === false ? "false" : "true";
+      if (w.accessible) $("accessible").value = w.accessible;
+      const p = w.preferred_seats || {};
       (p.rows || []).forEach((r) => chosenRows.add(String(r)));
       (p.seats || []).forEach((x) => chosenSeats.add(String(x)));
       updatePickSummary();
@@ -769,7 +1064,5 @@ async function restore() {
 
 (async function init() {
   await loadCinemas();
-  await loadFilms();
-  await restore();
-  applyMode();
+  await applyMode();      // loads this feature's config + active alerts
 })();
