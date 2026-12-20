@@ -8,6 +8,8 @@ writes config.yaml and seatwatch.yaml for you. No YAML editing required.
     cinema-alert-web
     -> open http://localhost:8765
 
+    cinema-alert-web --demo      # sample data, no calls to Finnkino
+
 It binds to localhost only by default, so it isn't exposed to your network.
 Use --host 0.0.0.0 to reach it from your phone on the same wifi.
 """
@@ -23,11 +25,15 @@ import yaml
 from flask import Flask, jsonify, request, send_from_directory
 
 from cinema_alert.api import FinnkinoAPI, FinnkinoError
+from cinema_alert.demo import DemoAPI
 
 app = Flask(__name__, static_folder=None)
 
 # Where configs get written. Overridden by --dir.
 CONFIG_DIR = Path.cwd()
+
+# Set by --demo: sample data, and nothing is written to disk.
+DEMO = False
 
 # The API client is cheap to keep around, and it caches its auth token.
 _api = None
@@ -38,7 +44,7 @@ def api() -> FinnkinoAPI:
     global _api
     with _api_lock:
         if _api is None:
-            _api = FinnkinoAPI()
+            _api = DemoAPI() if DEMO else FinnkinoAPI()
         return _api
 
 
@@ -203,6 +209,8 @@ def _read_yaml(name: str) -> dict:
 
 @app.route("/api/config", methods=["GET"])
 def get_config():
+    if DEMO:
+        return jsonify({"demo": True})
     return jsonify({
         "watches": _read_yaml(WATCH_FILE).get("watches", []),
         "shows": _read_yaml(SEAT_FILE).get("shows", []),
@@ -230,6 +238,9 @@ def save_config():
             SeatWatch.from_dict(s)
     except SystemExit as e:
         return jsonify({"error": str(e)}), 400
+
+    if DEMO:
+        return jsonify({"ok": True, "demo": True})
 
     written = []
     if watches:
@@ -312,7 +323,7 @@ def preview():
 # --------------------------- entry point ---------------------------
 
 def main(argv=None) -> None:
-    global CONFIG_DIR
+    global CONFIG_DIR, DEMO
     p = argparse.ArgumentParser(
         prog="cinema-alert-web",
         description="Web UI for setting up Finnkino watches.")
@@ -321,12 +332,17 @@ def main(argv=None) -> None:
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--dir", default=str(Path.cwd()),
                    help="Where to read/write config files")
+    p.add_argument("--demo", action="store_true",
+                   help="Try the page with sample data; saves nothing")
     args = p.parse_args(argv)
+    DEMO = args.demo
 
     CONFIG_DIR = Path(args.dir).expanduser().resolve()
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-
-    print(f"Config directory: {CONFIG_DIR}")
+    if DEMO:
+        print("Demo mode: sample data, nothing is saved.")
+    else:
+        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+        print(f"Config directory: {CONFIG_DIR}")
     print(f"Open http://localhost:{args.port}")
     if args.host == "0.0.0.0":
         print("Reachable from other devices on your network.")

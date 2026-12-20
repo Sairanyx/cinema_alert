@@ -13,6 +13,11 @@ async function api(path, opts) {
   return data;
 }
 
+function showBanner(text) {
+  $("banner").textContent = text;
+  $("banner").hidden = false;
+}
+
 // ---------------- load cinemas ----------------
 
 async function loadCinemas() {
@@ -28,8 +33,8 @@ async function loadCinemas() {
       sel.appendChild(o);
     });
   } catch (e) {
-    sel.innerHTML = `<option>Couldn't load cinemas</option>`;
-    setStatus(e.message, true);
+    sel.innerHTML = `<option value="">Couldn't load cinemas</option>`;
+    showBanner(e.message);
   }
 }
 
@@ -294,6 +299,10 @@ $("saveBtn").addEventListener("click", async () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(buildPayload()),
     });
+    if (res.demo) {
+      setStatus("Looks good! This is the demo, so nothing was saved.");
+      return;
+    }
     setStatus(`Saved ${res.written.join(" and ")}.`);
     $("savedDir").textContent = res.dir;
     $("nextSteps").hidden = false;
@@ -715,6 +724,11 @@ function updatePickSummary() {
 async function restore() {
   try {
     const cfg = await api("/api/config");
+    if (cfg.demo) {
+      showBanner("Demo with sample data. The live Finnkino connection is not "
+        + "working now, because Finnkino has changed its website.");
+      return;
+    }
     const w = cfg.watches?.[0];
     const topic = cfg.notify?.ntfy?.topic;
     if (topic) $("topic").value = topic;

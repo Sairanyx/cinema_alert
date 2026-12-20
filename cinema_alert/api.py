@@ -116,6 +116,11 @@ class FinnkinoAPI:
         """Scrape the JWT (and API base) out of the homepage HTML."""
         try:
             r = self.session.get(HOME_URL, timeout=self.timeout)
+            if r.headers.get("cf-mitigated") == "challenge":
+                raise FinnkinoError(
+                    "Finnkino has changed its website and now blocks automated "
+                    "requests, so live data isn't available. Try the sample "
+                    "data instead: cinema-alert-web --demo")
             r.raise_for_status()
         except requests.RequestException as e:
             raise FinnkinoError(f"Couldn't load finnkino.fi: {e}") from e

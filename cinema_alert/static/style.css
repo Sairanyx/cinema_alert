@@ -397,6 +397,16 @@ button:disabled { opacity: .45; cursor: default; transform: none; }
 .actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
 .actions button { margin-top: 0; }
 
+.banner {
+  margin: 0;
+  padding: .9rem 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  font-size: .9rem;
+}
+.banner[hidden] { display: none; }
+
 .note {
   margin: 0 0 1.1rem;
   font-size: .86rem;
