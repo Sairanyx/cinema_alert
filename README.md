@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/img/banner.png" alt="cinema-alert: know when the seats you want open up"></p>
 
 <p align="center"><b>The good cinema seats go fast. Let your computer keep watch.</b><br>
-A small personal project for Finnkino cinemas in Finland.</p>
+A small personal project for Finnkino cinemas in Finland. Not affiliated with Finnkino.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c8102e?labelColor=17161c" alt="MIT license"></a>
@@ -104,4 +104,8 @@ The computer has to be on. To run it on a small server, see [hosting](docs/hosti
 
 **Known limits:** Finnkino's API is undocumented and can change. A failed alert is not sent again. Seat choices apply to every matching show, so use one screen per watch.
 
-<sub>Hobby project, not affiliated with or endorsed by Finnkino. [MIT licensed](LICENSE).</sub>
+## License and disclaimer
+
+The code is free to use under the [MIT License](LICENSE).
+
+**This project is not affiliated with, endorsed by or connected to Finnkino.** It is an independent hobby project. "Finnkino" is a trademark of its owner and is used here only to say which cinemas the app was made for.
