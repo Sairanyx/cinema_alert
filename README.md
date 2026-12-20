@@ -1,251 +1,108 @@
-# cinema-alert
+<p align="center"><img src="docs/img/banner.png" alt="cinema-alert: know when the seats you want open up"></p>
 
-Get a phone notification when cinema tickets you want become available.
+<p align="center"><b>The good cinema seats go fast. Let your computer keep watch.</b><br>
+A small personal project for Finnkino cinemas in Finland.</p>
 
-> **Not affiliated with, endorsed by, or connected to Finnkino.** This is an
-> independent hobby project that reads Finnkino's public website the same way a
-> browser does. "Finnkino" is their trademark and is used here only to say which
-> cinemas the tool currently supports.
+<p align="center">
+  <a href="https://github.com/Sairanyx/alert_cinema/actions/workflows/ci.yml"><img src="https://github.com/Sairanyx/alert_cinema/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c8102e?labelColor=17161c" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/python-3.9%2B-c8102e?labelColor=17161c&logo=python&logoColor=f2efe9" alt="Python 3.9+">
+  <img src="https://img.shields.io/badge/alerts-ntfy%20%C2%B7%20Telegram%20%C2%B7%20email-c8102e?labelColor=17161c" alt="Alerts by ntfy, Telegram or email">
+</p>
 
-Two tools:
+> [!WARNING]
+> **Live data is currently blocked (December 2026).** Finnkino has added a Cloudflare bot check to its website, so the app cannot load cinemas or shows. It worked when it was built in summer 2026. This project does not try to get around the check.
 
-| Tool | What it does |
+## The problem
+
+Finnkino opens bookings about a week ahead. Look too early and the show isn't there. Look too late and the best seats are gone. Sold-out shows do get cancellations, but only if you happen to be refreshing the page.
+
+## What it does
+
+| | You get an alert when |
 |---|---|
-| `cinema-alert` | Tells you when a screening **goes on sale**. |
-| `cinema-alert-seats` | Tells you when **seats free up** (cancellations). |
+| **New tickets** | a show that matches your cinema, screen, film, days and times goes on sale |
+| **Cancellations** | seats you want free up, including two or more side by side |
 
-Works with any Finnkino cinema in Finland.
+It only tells you. You book the seats yourself.
 
----
+## Start it with one command
 
-## Why
-
-Finnkino only sells tickets about a week ahead. The show you want doesn't exist
-yet when you look — and once it does, the good seats go fast. This checks for
-you and pings your phone.
-
-If a show is already full, people cancel all the time. `seatwatch` catches those
-within minutes.
-
----
-
-## Setup
-
-Needs Python 3.9+.
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed:
 
 ```bash
-pip install -e ".[web]"
+uvx --from "cinema-alert[web] @ git+https://github.com/Sairanyx/alert_cinema" cinema-alert-web
 ```
 
-### The easy way: use the web UI
+Open <http://localhost:8765>, choose what to watch, and save. Your settings are written to the folder you ran the command in.
 
-```bash
-cinema-alert-web
-```
-
-Open <http://localhost:8765> and fill in the form — cinema, screen, days, times,
-how many seats and whether they need to be together. It writes your config for
-you, and can send a test notification to check your phone is set up.
-
-There's a **seat map** too: click *Choose seats on a map* to pick exactly which
-seats you'd accept. The layout comes from Finnkino, so it matches the real room
-— aisles, sofa seats and all.
-
-To open it from your phone on the same wifi, use
-`cinema-alert-web --host 0.0.0.0`.
-
-Prefer editing files by hand? Carry on below.
-
----
-
-### 1. Find your cinema and screen
-
-```bash
-cinema-alert cinemas
-cinema-alert screens "Itis"
-```
-
-```
-Screens at Itis Helsinki (1162):
-  - IMAX
-  - LUXE 3
-  - Sali 2 ...
-```
-
-### 2. Check what's playing
-
-```bash
-cinema-alert shows "Itis" --screen IMAX
-```
-
-```
-Itis Helsinki - 2026-08-01 (3 shows)
-  Sat 01.08 14:15  The Odyssey  [IMAX | 2D/IMAX]
-  Sat 01.08 18:15  The Odyssey  [IMAX | 2D/IMAX]
-```
-
-### 3. Set up notifications
-
-[ntfy](https://ntfy.sh) is free and needs no account. Install the app, pick a
-long random topic name, subscribe to it.
-
-### 4. Write your config
-
-```bash
-cp config.example.yaml config.yaml
-```
-
-```yaml
-watches:
-  - name: "Itis IMAX weekend"
-    cinema: "Itis"
-    screen_contains: ["imax"]
-    weekdays: [fri, sat, sun]
-    latest_start: "19:00"     # must start at or before 7pm
-    target_weekend: "next"
-
-notify:
-  ntfy:
-    topic: "your-long-random-topic"
-```
-
-### 5. Try it
-
-```bash
-cinema-alert run --dry-run -v
-```
-
-`--dry-run` shows what it found without notifying anyone.
-
----
-
-## Watching for cancellations
-
-```bash
-cp seatwatch.example.yaml seatwatch.yaml
-```
-
-```yaml
-shows:
-  - name: "Itis IMAX weekend"
-    cinema: "Itis"
-    screen_contains: ["imax"]
-    weekdays: [fri, sat, sun]
-
-    seats_needed: 2      # you need 2 tickets
-    together: true       # sitting next to each other
-
-    preferred_seats:
-      rows: ["6", "7"]   # optional
-```
-
-See a show's seat map:
-
-```bash
-cinema-alert-seats shows "Itis" --screen IMAX   # get the show id
-cinema-alert-seats seats 1162-7942
-```
-
-```
-32 free of 350 seats
-
-  row   1  XXXX....XXX...
-  row   2  ..XXXXXXXX....
-  . = free   X = taken
-```
-
-**How it spots cancellations:** each run remembers what was free. Next run,
-anything new is a cancellation. The first run stays quiet — it's just recording
-a starting point.
-
-**Seats together:** with `together: true` you're only alerted when two
-neighbouring seats open up. Two free seats on opposite sides of the room won't
-trigger it.
-
-**Wheelchair spaces** are skipped by default. If you need one:
-
-```yaml
-accessible: only     # exclude (default) | include | only
-```
-
----
-
-## Config options
-
-Both configs use the same filters:
-
-| Option | What it does |
+| Pick what to watch | Pick your seats |
 |---|---|
-| `cinema` | `"Itis"` or the id `1162`. Required. |
-| `screen_contains` | The screen: `["imax"]`, `["luxe"]` |
-| `format_contains` | The format: `["imax"]`, `["3d"]` |
-| `title_contains` | The film: `["odyssey"]` |
-| `weekdays` | `[fri, sat, sun]` — omit for any day |
-| `earliest_start` / `latest_start` | `"19:00"` — limits on **start** time |
-| `target_weekend` | `"this"` or `"next"` |
-| `scan_days` | Days ahead to look (1–31, default 14) |
+| ![Setup page with a choice between new tickets and cancellations](docs/img/setup.png) | ![Seat map with the middle block selected](docs/img/seats.png) |
 
-`seatwatch.yaml` also takes `seats_needed`, `together`, `preferred_seats`,
-`only_when_sold_out` and `accessible`.
-
-> **Watch out:** at Itis, *The Odyssey* is a **film**. The screen is called
-> **IMAX**. Use `title_contains` for films, `screen_contains` for screens.
-
----
-
-## Running it automatically
-
-Every 10 minutes is plenty.
-
-**Windows:**
-
-```powershell
-schtasks /create /tn "cinema-alert" /sc minute /mo 10 ^
-  /tr "python -m cinema_alert.watch --config C:\path\to\config.yaml run"
-```
-
-**Linux/macOS:**
-
-```cron
-*/10 * * * * cd /path/to/finnkino_poller && python -m cinema_alert.watch run
-```
-
-**Always on, for free:** see [deploy/HOSTING.md](deploy/HOSTING.md) for setting
-it up on a free Oracle Cloud server. (Your phone can't do this — iOS kills
-background apps, so it can only receive the alerts.)
-
-It remembers what it already told you in `~/.cinema_alert_state.json`, so you
-won't get the same alert twice. No database needed.
-
----
-
-## Notifications
-
-Set up any of these under `notify:`:
-
-- **ntfy** — free, no account. Keep your topic name long and random, since
-  anyone who knows it can read your alerts.
-- **Telegram** — make a bot with [@BotFather](https://t.me/botfather).
-- **Email** — any SMTP server, e.g. a Gmail app password.
-
----
+<sub>Screenshots use sample data.</sub>
 
 ## How it works
 
-Finnkino's old public XML API is gone (every URL returns 404). This uses their
-current backend, which needs a token — but the site publishes that token in its
-own homepage, so no login is needed. Seat data comes back as JSON, so there's no
-browser automation or screen-scraping involved.
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#17161c','primaryTextColor':'#f2efe9','primaryBorderColor':'#ff3b47','lineColor':'#c8102e','edgeLabelBackground':'#17161c','tertiaryTextColor':'#f2efe9'}}}%%
+flowchart LR
+  UI["Web page<br/>pick film and seats"] --> C["Settings<br/>on your computer"]
+  C --> W["Watcher<br/>every 10 minutes"]
+  F["Finnkino<br/>shows and seats"] --> W
+  W --> N{"Anything new?"}
+  N -- yes --> P["Alert on<br/>your phone"]
+  N -- no --> W
 
-Details: [API_NOTES.md](API_NOTES.md).
+  classDef dark fill:#17161c,stroke:#ff3b47,color:#f2efe9
+  classDef red fill:#c8102e,stroke:#c8102e,color:#ffffff
+  class UI,C,W,F,N dark
+  class P red
+```
 
----
+Each check is compared with the last one, so you hear about a show once. The first cancellation check stays quiet, because it only records which seats are already free.
 
-## Limits
+## Run it every 10 minutes
 
-- It only reads. It tells you seats are free; you book them yourself.
-- It uses an undocumented API, so Finnkino could change it. `API_NOTES.md`
-  explains how to find the new endpoints if that happens.
-- Check every few minutes, not every few seconds.
+The web page saves your settings. A separate command does the checking.
 
-MIT licensed — see [LICENSE](LICENSE).
+1. Install the commands:
+
+   ```bash
+   uv tool install "cinema-alert[web] @ git+https://github.com/Sairanyx/alert_cinema"
+   ```
+
+2. Install the free [ntfy](https://ntfy.sh) app and subscribe to the topic you chose on the web page.
+
+3. From your settings folder, see what would match without sending anything:
+
+   ```bash
+   cinema-alert run --dry-run -v          # new tickets
+   cinema-alert-seats run --dry-run -v    # cancellations
+   ```
+
+4. On Linux or macOS, schedule the ones you use with `crontab -e`:
+
+   ```cron
+   */10 * * * * cd /path/to/settings && ~/.local/bin/cinema-alert run
+   */10 * * * * cd /path/to/settings && ~/.local/bin/cinema-alert-seats run
+   ```
+
+The computer has to be on. To run it on a small server, see [hosting](docs/hosting.md).
+
+## Is it safe?
+
+- **No account.** It never logs in, books or pays.
+- **Private by default.** The web page is only open to your own computer, and settings stay in local files.
+- **Keep your ntfy topic secret.** Anyone who knows it can read your alerts.
+- **On shared wifi, skip `--host 0.0.0.0`.** It lets your phone open the page, but there is no password.
+
+## More
+
+- [Settings](docs/settings.md): every option, with examples
+- [Hosting](docs/hosting.md): keep it running on a server
+- [API notes](docs/api.md): how the Finnkino data works
+
+**Known limits:** Finnkino's API is undocumented and can change. A failed alert is not sent again. Seat choices apply to every matching show, so use one screen per watch.
+
+<sub>Hobby project, not affiliated with or endorsed by Finnkino. [MIT licensed](LICENSE).</sub>
