@@ -255,6 +255,7 @@ label {
   color: var(--muted);
 }
 label:last-child { margin-bottom: 0; }
+label[hidden] { display: none; }
 
 .hint {
   font-weight: 400;
@@ -524,6 +525,7 @@ code {
   .seat.free  { background: #3c8a5e; }
   .seat.plain { background: #46434f; }
   .seat.acc   { background: #37648f; }
+  .seat.want  { background: var(--accent); }
 }
 
 .quickpick {
