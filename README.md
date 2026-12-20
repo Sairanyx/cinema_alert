@@ -30,7 +30,7 @@ It only tells you. You book the seats yourself.
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed:
 
 ```bash
-uvx --from "cinema-alert[web] @ git+https://github.com/Sairanyx/alert_cinema" cinema-alert-web --demo
+uvx --from "cinema-alert[web] @ git+https://github.com/Sairanyx/cinema_alert" cinema-alert-web --demo
 ```
 
 Open <http://localhost:8765>, choose a film and pick your seats. The cinemas, films and seats are invented, nothing is saved and Finnkino is never contacted.
@@ -72,7 +72,7 @@ The web page saves your settings. A separate command does the checking.
 1. Install the commands:
 
    ```bash
-   uv tool install "cinema-alert[web] @ git+https://github.com/Sairanyx/alert_cinema"
+   uv tool install "cinema-alert[web] @ git+https://github.com/Sairanyx/cinema_alert"
    ```
 
 2. Install the free [ntfy](https://ntfy.sh) app and subscribe to the topic you chose on the web page.

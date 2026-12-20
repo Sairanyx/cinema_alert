@@ -10,8 +10,8 @@ Example for Ubuntu or Debian:
 
 ```bash
 sudo apt update && sudo apt install -y git python3-venv
-git clone https://github.com/Sairanyx/alert_cinema.git ~/alert_cinema
-cd ~/alert_cinema
+git clone https://github.com/Sairanyx/cinema_alert.git ~/cinema_alert
+cd ~/cinema_alert
 python3 -m venv .venv
 .venv/bin/pip install .
 ```
@@ -21,7 +21,7 @@ python3 -m venv .venv
 Create them with the web page on your own computer, then copy over the files you have:
 
 ```bash
-scp config.yaml seatwatch.yaml user@your-server:~/alert_cinema/
+scp config.yaml seatwatch.yaml user@your-server:~/cinema_alert/
 ```
 
 Test on the server:
@@ -35,8 +35,8 @@ Test on the server:
 Run `crontab -e` and add the lines you need:
 
 ```cron
-*/10 * * * * cd ~/alert_cinema && .venv/bin/cinema-alert run >> ~/watch.log 2>&1
-*/10 * * * * cd ~/alert_cinema && .venv/bin/cinema-alert-seats run >> ~/seats.log 2>&1
+*/10 * * * * cd ~/cinema_alert && .venv/bin/cinema-alert run >> ~/watch.log 2>&1
+*/10 * * * * cd ~/cinema_alert && .venv/bin/cinema-alert-seats run >> ~/seats.log 2>&1
 ```
 
 If you prefer systemd, use the units in [`deploy/`](../deploy). They cover new tickets only:

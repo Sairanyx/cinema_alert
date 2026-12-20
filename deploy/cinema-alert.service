@@ -6,5 +6,5 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 # Edit these paths:
-WorkingDirectory=%h/alert_cinema
-ExecStart=%h/alert_cinema/.venv/bin/cinema-alert --config %h/alert_cinema/config.yaml run
+WorkingDirectory=%h/cinema_alert
+ExecStart=%h/cinema_alert/.venv/bin/cinema-alert --config %h/cinema_alert/config.yaml run
