@@ -4,7 +4,6 @@
 A small personal project for Finnkino cinemas in Finland.</p>
 
 <p align="center">
-  <a href="https://github.com/Sairanyx/alert_cinema/actions/workflows/ci.yml"><img src="https://github.com/Sairanyx/alert_cinema/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c8102e?labelColor=17161c" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/python-3.9%2B-c8102e?labelColor=17161c&logo=python&logoColor=f2efe9" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/alerts-ntfy%20%C2%B7%20Telegram%20%C2%B7%20email-c8102e?labelColor=17161c" alt="Alerts by ntfy, Telegram or email">
