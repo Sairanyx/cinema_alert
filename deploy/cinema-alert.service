@@ -6,5 +6,5 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 # Edit these paths:
-WorkingDirectory=%h/cinema-alert
-ExecStart=/usr/bin/python3 -m cinema_alert.watch --config %h/cinema-alert/config.yaml run
+WorkingDirectory=%h/alert_cinema
+ExecStart=%h/alert_cinema/.venv/bin/cinema-alert --config %h/alert_cinema/config.yaml run

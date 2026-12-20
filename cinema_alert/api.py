@@ -14,7 +14,7 @@ ships the token inline in the homepage HTML, so we can read it out and use it.
 No login, no browser automation, no scraping of rendered pages.
 
 Crucially, this backend exposes *seat-level availability as JSON*, which the old
-XML API never did. See API_NOTES.md for how all of this was worked out.
+XML API never did. See docs/api.md for how all of this was worked out.
 """
 
 from __future__ import annotations
@@ -124,7 +124,7 @@ class FinnkinoAPI:
         if not m:
             raise FinnkinoError(
                 "No authToken found in the Finnkino homepage. They may have "
-                "changed how the frontend gets its token — see API_NOTES.md."
+                "changed how the frontend gets its token — see docs/api.md."
             )
         api = _APIURL_RE.search(r.text)
         if api:

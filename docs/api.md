@@ -1,21 +1,17 @@
-# Finnkino API notes (verified 2026-07-28)
+# Finnkino API notes
 
-How the current Finnkino backend works, and how we found it. Written so future-you
-(or anyone else) can re-derive this when Finnkino changes something.
+How the Finnkino data works, checked on 28 July 2026.
 
-## TL;DR
+> **Update, December 2026:** the homepage now returns a Cloudflare bot check (HTTP 403), so the app can no longer read the token. The notes below describe how it worked before that.
 
-- The **old XML API is dead**. `https://www.finnkino.fi/xml/*` returns `404`.
-  Every project on GitHub using it is broken.
-- The **new API** is Vista "ocapi":
-  `https://digital-api.finnkino.fi/WSVistaWebClient/ocapi/v1`
-- It requires a **JWT**, but that token is published in the homepage HTML, so no
-  login is needed.
-- **Seat-level availability IS exposed as JSON.** No browser scraping required.
+- The old XML API (`finnkino.fi/xml/*`) is gone and returns `404`.
+- The current API is Vista "ocapi": `https://digital-api.finnkino.fi/WSVistaWebClient/ocapi/v1`
+- It needs a token, which the homepage published for its own frontend. No login was needed.
+- Seat availability comes as JSON.
 
 ## Getting a token
 
-The homepage embeds the token its own frontend uses:
+The homepage embedded the token its own frontend uses:
 
 ```bash
 curl -s https://www.finnkino.fi/ | grep -o '"authToken":"[^"]*"'
@@ -128,17 +124,3 @@ Showtime counts at Itis (site 1162) on 2026-07-28:
 
 This is the signal the watcher polls for: when `2026-08-07` flips from 0 to ~28,
 the weekend has gone on sale.
-
-## How this was reverse-engineered
-
-1. `curl -o /dev/null -w "%{http_code}"` on the old endpoints -> `404` (dead,
-   not blocked: the site root returns `200`).
-2. Downloaded the homepage, grepped for `<script src=...>` to find the JS bundle.
-3. Grepped the bundle for concepts: `grep -oiE '[a-z0-9/_.-]*seat[a-z0-9/_.-]*'`
-   revealed `/seat-availability` and `/seat-layout`.
-4. Called an endpoint bare -> `401` with a message naming the missing JWT.
-5. Grepped the homepage HTML for `authToken` -> found the token inline.
-6. Re-called with `Authorization: Bearer` -> `200`.
-
-Status codes are the map: `404` gone, `401` needs auth, `400` bad params (read
-`detail`, it names the offending field), `200` correct.
