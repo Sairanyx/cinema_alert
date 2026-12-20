@@ -10,7 +10,7 @@ A small personal project for Finnkino cinemas in Finland. Not affiliated with Fi
 </p>
 
 > [!WARNING]
-> **Live data is currently blocked (December 2026).** Finnkino has added a Cloudflare bot check to its website, so the app cannot load cinemas or shows. It worked when it was built in summer 2026. This project does not try to get around the check.
+> **The real Finnkino connection is not working now (December 2026).** Finnkino has changed its website and now blocks automated requests, so the app cannot load real cinemas or shows. It worked when it was built in summer 2026. You can still try the setup page in **demo mode**, with sample data.
 
 ## The problem
 
@@ -25,15 +25,17 @@ Finnkino opens bookings about a week ahead. Look too early and the show isn't th
 
 It only tells you. You book the seats yourself.
 
-## Start it with one command
+## Try it with one command
 
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed:
 
 ```bash
-uvx --from "cinema-alert[web] @ git+https://github.com/Sairanyx/alert_cinema" cinema-alert-web
+uvx --from "cinema-alert[web] @ git+https://github.com/Sairanyx/alert_cinema" cinema-alert-web --demo
 ```
 
-Open <http://localhost:8765>, choose what to watch, and save. Your settings are written to the folder you ran the command in.
+Open <http://localhost:8765>, choose a film and pick your seats. The cinemas, films and seats are invented, nothing is saved and Finnkino is never contacted.
+
+Without `--demo`, the app uses real data and writes your settings to the folder you ran it in. That needs the Finnkino connection, so it does not work at the moment.
 
 | Pick what to watch | Pick your seats |
 |---|---|
@@ -62,6 +64,8 @@ flowchart LR
 Each check is compared with the last one, so you hear about a show once. The first cancellation check stays quiet, because it only records which seats are already free.
 
 ## Run it every 10 minutes
+
+> This part needs the real Finnkino connection, so it does not work at the moment.
 
 The web page saves your settings. A separate command does the checking.
 
