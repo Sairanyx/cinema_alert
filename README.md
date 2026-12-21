@@ -1,5 +1,7 @@
 <p align="center"><img src="docs/img/banner.png" alt="cinema-alert: know when the seats you want open up"></p>
 
+<p align="center"><img src="cinema_alert/static/img/collage.png" width="240" alt="CinemaAlert emblem"></p>
+
 <p align="center"><b>The good cinema seats go fast. Let CinemaAlert keep watch.</b><br>
 Get a phone alert when Finnkino tickets go on sale or seats free up. A personal project, not affiliated with Finnkino.</p>
 
