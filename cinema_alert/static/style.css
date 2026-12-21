@@ -388,6 +388,7 @@ label {
   color: var(--muted);
 }
 label:last-child { margin-bottom: 0; }
+label[hidden] { display: none; }
 
 .hint {
   font-weight: 400;
@@ -1262,6 +1263,16 @@ button:disabled { opacity: .45; cursor: url("/img/cursor-32.png") 3 3, default; 
 .actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
 .actions button { margin-top: 0; }
 
+.demo-note {
+  margin: 0;
+  padding: .9rem 1.1rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  font-size: .9rem;
+}
+.demo-note[hidden] { display: none; }
+
 .note {
   margin: 0 0 1.1rem;
   font-size: .86rem;
@@ -1391,6 +1402,7 @@ code {
   .seat.free  { background: #3c8a5e; }
   .seat.plain { background: #46434f; }
   .seat.acc   { background: #37648f; }
+  .seat.want  { background: var(--accent); }
 }
 
 .quickpick {

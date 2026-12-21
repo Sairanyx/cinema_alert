@@ -45,6 +45,8 @@
 
 <main>
 
+  <p class="demo-note" id="demoNote" role="status" hidden></p>
+
   <!-- ---------------- mode ---------------- -->
   <section class="card" id="modeCard">
     <h2><span class="step">1</span> What should I watch for?</h2>
@@ -280,17 +282,16 @@
   <section class="card next" id="nextSteps" hidden>
     <h2>Now run it</h2>
     <p class="note">Saved to <code id="savedDir"></code>. Start the watcher with:</p>
-    <pre><code>python -m cinema_alert.watch run
-python -m cinema_alert.seatwatch run</code></pre>
+    <pre><code>cinema-alert run
+cinema-alert-seats run</code></pre>
     <p class="note">To check every 10 minutes automatically, see
-      <strong>Running it automatically</strong> in the README.</p>
+      <strong>Run it every 10 minutes</strong> in the README.</p>
   </section>
 
 </main>
 
 <footer>
-  <p>Not affiliated with Finnkino. Reads their public site the same way a
-     browser does.</p>
+  <p>A hobby project, not affiliated with Finnkino.</p>
 </footer>
 
 <!-- select.js wraps the selects and time inputs, so it must run BEFORE app.js
