@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/img/banner.png" alt="cinema-alert: know when the seats you want open up"></p>
 
-<p align="center"><b>The good cinema seats go fast. Let your computer keep watch.</b><br>
-A small personal project for Finnkino cinemas in Finland. Not affiliated with Finnkino.</p>
+<p align="center"><b>Get a phone alert when Finnkino tickets go on sale or seats free up.</b><br>
+A personal project for Finnkino cinemas in Finland. Not affiliated with Finnkino.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c8102e?labelColor=17161c" alt="MIT license"></a>
@@ -18,16 +18,19 @@ Finnkino opens bookings about a week ahead. Look too early and the show isn't th
 
 ## What it does
 
-| | You get an alert when |
+| Alert | You get a message when |
 |---|---|
-| **New tickets** | a show that matches your cinema, screen, film, days and times goes on sale |
+| **New tickets** | a show that matches your cinema, screens, film, dates and times goes on sale |
 | **Cancellations** | seats you want free up, including two or more side by side |
 
-The two alerts are set up and saved separately. Pick weekdays or exact dates on a calendar, tick one or more screens, and choose the seats you'd accept on a map of the room, with different seats for each screen.
+- **Two separate alerts.** Set up one or both. Each is saved on its own and can be turned off without touching the other.
+- **Pick your days.** Repeat on weekdays, or tap exact dates on a calendar. One click picks all weekends or every day with showings.
+- **Pick your seats.** Choose the seats you'd accept on a map of the real room. Use quick picks like the middle block, drag across seats, and choose different seats for each screen.
+- **Alerts on your phone** through [ntfy](https://ntfy.sh), Telegram or email, with a button to send a test first.
 
 It only tells you. You book the seats yourself.
 
-## Try it with one command
+## Try the demo
 
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git installed:
 
@@ -35,15 +38,15 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git insta
 uvx --from "cinema-alert[web] @ git+https://github.com/Sairanyx/cinema_alert" cinema-alert-web --demo
 ```
 
-Open <http://localhost:8765>, choose a film and pick your seats. The cinemas, films and seats are invented, nothing is saved and Finnkino is never contacted.
+Open <http://localhost:8765>. The cinemas, films and seats are invented, nothing is saved and Finnkino is never contacted.
+
+| Choose the alert | Pick the dates | Pick the seats |
+|---|---|---|
+| ![Setup page with new tickets and cancellations, a cinema and its screens](docs/img/setup.png) | ![Calendar with all weekends selected](docs/img/dates.png) | ![Seat map with the middle block selected](docs/img/seats.png) |
+
+<sub>Screenshots use sample data in dark mode. The page follows your system's light or dark setting.</sub>
 
 Without `--demo`, the app uses real data and writes your settings to the folder you ran it in. That needs the Finnkino connection, so it does not work at the moment.
-
-| Pick what to watch | Pick your seats |
-|---|---|
-| ![Setup page with a choice between new tickets and cancellations](docs/img/setup.png) | ![Seat map with the middle block selected](docs/img/seats.png) |
-
-<sub>Screenshots use sample data.</sub>
 
 ## How it works
 
