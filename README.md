@@ -23,6 +23,8 @@ Finnkino opens bookings about a week ahead. Look too early and the show isn't th
 | **New tickets** | a show that matches your cinema, screen, film, days and times goes on sale |
 | **Cancellations** | seats you want free up, including two or more side by side |
 
+The two alerts are set up and saved separately. Pick weekdays or exact dates on a calendar, tick one or more screens, and choose the seats you'd accept on a map of the room, with different seats for each screen.
+
 It only tells you. You book the seats yourself.
 
 ## Try it with one command
@@ -106,7 +108,7 @@ The computer has to be on. To run it on a small server, see [hosting](docs/hosti
 - [Hosting](docs/hosting.md): keep it running on a server
 - [API notes](docs/api.md): how the Finnkino data works
 
-**Known limits:** Finnkino's API is undocumented and can change. A failed alert is not sent again. Seat choices apply to every matching show, so use one screen per watch.
+**Known limits:** Finnkino's API is undocumented and can change. A failed alert is not sent again.
 
 ## License and disclaimer
 
