@@ -348,7 +348,7 @@ function drawCalendar(days) {
 
     // Blank cells so the 1st lands on the right weekday (Monday first).
     const first = new Date(list[0].date + "T00:00:00");
-    const offset = (first.getDay() + 6) % 7;
+    const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
     const firstDom = first.getDate();
     for (let i = 0; i < offset + (firstDom - 1); i++) {
       const blank = document.createElement("span");
