@@ -26,4 +26,4 @@ build-backend = "setuptools.build_meta"
 packages = ["cinema_alert"]
 
 [tool.setuptools.package-data]
-cinema_alert = ["static/*"]
+cinema_alert = ["static/*", "static/img/*"]
