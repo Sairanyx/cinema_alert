@@ -26,7 +26,8 @@ def test_demo_page_works_without_finnkino(client):
 
 
 def test_demo_saves_nothing(client, tmp_path):
-    r = client.post("/api/config", json={"watches": [{"name": "n", "cinema": "1"}]})
+    r = client.post("/api/config", json={"feature": "sale",
+                                            "entries": [{"name": "n", "cinema": "1"}]})
     assert r.json["demo"] and not list(tmp_path.iterdir())
 
 
