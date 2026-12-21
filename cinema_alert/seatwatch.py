@@ -3,7 +3,7 @@
 cinema-alert-seats: watch specific screenings for seats freeing up.
 
 Finnkino's Vista API exposes per-seat availability as JSON, so this needs no
-browser and no scraping — it just asks the API which seats are free, and tells
+browser and no scraping, it just asks the API which seats are free, and tells
 you when a seat you want appears (i.e. somebody cancelled).
 
 You describe the shows you care about the same way as in the schedule watcher
@@ -79,6 +79,10 @@ class SeatWatch:
     name: str
     watch: Watch                  # which screenings (reuses schedule matching)
     prefs: SeatPref
+    # Row 6 in IMAX is a different seat from row 6 in LUXE 3, so when an alert
+    # covers several screens each one gets its own preferences. Keyed by screen
+    # name in lowercase; `prefs` above is the fallback for anything unlisted.
+    per_screen: dict = field(default_factory=dict)
     only_sold_out: bool = False   # only bother when the show is otherwise full
     seats_needed: int = 1         # how many tickets you need
     together: bool = True         # must they be side by side?
@@ -109,23 +113,42 @@ class SeatWatch:
             raise SystemExit(
                 f"accessible must be exclude/include/only in '{d.get('name')}'.")
 
+        # Per-screen seat wishes: {"imax": {"rows": [...]}, "luxe 3": {...}}
+        per_screen = {}
+        for screen, prefs in (d.get("seats_by_screen") or {}).items():
+            per_screen[str(screen).strip().lower()] = SeatPref.from_dict(prefs or {})
+
         return SeatWatch(
             name=str(d["name"]),
             watch=Watch.from_dict(d),
             prefs=SeatPref.from_dict(d.get("preferred_seats") or {}),
+            per_screen=per_screen,
             only_sold_out=bool(d.get("only_when_sold_out", False)),
             seats_needed=n,
             together=bool(d.get("together", True)),
             accessible=acc,
         )
 
-    def find_options(self, free: list[dict]) -> list[str]:
+    def prefs_for(self, screen_name: str) -> SeatPref:
+        """Preferences for one screen, falling back to the shared ones."""
+        if self.per_screen:
+            key = (screen_name or "").strip().lower()
+            if key in self.per_screen:
+                return self.per_screen[key]
+            # Screen names vary ("LUXE 3" vs "luxe"), so allow a loose match.
+            for k, v in self.per_screen.items():
+                if k and (k in key or key in k):
+                    return v
+        return self.prefs
+
+    def find_options(self, free: list[dict], screen_name: str = "") -> list[str]:
         """Turn free seats into the bookable options worth alerting about.
 
         Each returned string is one option, e.g. "6-11+6-12" for a pair of
         neighbouring seats, or "6-12" for a single.
         """
-        wanted = [s for s in free if self.prefs.matches(s)]
+        prefs = self.prefs_for(screen_name)
+        wanted = [s for s in free if prefs.matches(s)]
         if self.seats_needed == 1:
             return sorted(s["label"] for s in wanted)
         # Wheelchair spaces aren't laid out in a contiguous grid, so requiring
@@ -228,7 +251,7 @@ def cmd_run(args) -> None:
                 free = [s for s in free
                         if "wheelchair" in str(s.get("type", "")).lower()]
 
-            options = sw.find_options(free)
+            options = sw.find_options(free, show.screen_name)
             key = f"{sw.name}::{show.id}"
             first_run = key not in state
             before = set(state.get(key, []))

@@ -4,7 +4,7 @@ Client for Finnkino's current (Vista "ocapi") backend.
 
 Background
 ----------
-Finnkino used to publish an open XML API at finnkino.fi/xml/. It is GONE — every
+Finnkino used to publish an open XML API at finnkino.fi/xml/. It is GONE, every
 endpoint now returns 404. The site moved to a Vista Connect backend:
 
     https://digital-api.finnkino.fi/WSVistaWebClient/ocapi/v1
@@ -129,7 +129,7 @@ class FinnkinoAPI:
         if not m:
             raise FinnkinoError(
                 "No authToken found in the Finnkino homepage. They may have "
-                "changed how the frontend gets its token — see docs/api.md."
+                "changed how the frontend gets its token, see docs/api.md."
             )
         api = _APIURL_RE.search(r.text)
         if api:
@@ -156,7 +156,7 @@ class FinnkinoAPI:
                 raise FinnkinoError(f"Request to {path} failed: {e}") from e
 
             if r.status_code == 401 and attempt == 1:
-                self._token = None       # expired — force refresh and retry
+                self._token = None       # expired, force refresh and retry
                 continue
             if r.status_code == 404:
                 raise FinnkinoError(f"Endpoint not found: {path}")
@@ -266,7 +266,7 @@ class FinnkinoAPI:
         }
 
     def seat_layout(self, showtime_id: str) -> dict[str, dict]:
-        """{seatId: {row, seat, area, label, column, row_no}} — seat names.
+        """{seatId: {row, seat, area, label, column, row_no}}, seat names.
 
         `column`/`row_no` are the grid coordinates, needed to work out which
         seats are physically next to each other. Rows whose label is null are
@@ -363,7 +363,7 @@ class FinnkinoAPI:
                    include_accessible: bool = False) -> list[dict]:
         """Seats currently free, with readable labels. Joins the two calls.
 
-        Wheelchair spaces are excluded by default — they're reserved for people
+        Wheelchair spaces are excluded by default, they're reserved for people
         who need them, and shouldn't be offered up as general seating.
         """
         avail = self.seat_availability(showtime_id)

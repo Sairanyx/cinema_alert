@@ -8,6 +8,28 @@
 </head>
 <body>
 
+<!-- Confirm dialog. One element reused for every question the app asks. -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+    <div class="modal-actions">
+      <button type="button" class="ghost" id="modalNo"></button>
+      <button type="button" class="primary" id="modalYes"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Banner shown after saving. -->
+<div class="banner" id="banner" hidden></div>
+
+<!-- Fixed auditorium backdrop. Purely decorative, and the page still works
+     if the images aren't there. -->
+<div class="theatre" aria-hidden="true">
+  <div class="theatre-screen"></div>
+  <div class="theatre-seats"></div>
+</div>
+
 <!-- Ticket-stub hero -->
 <header class="hero">
   <div class="hero-inner">
@@ -18,12 +40,10 @@
       This watches for you and pings your phone.
     </p>
   </div>
-  <div class="perf" aria-hidden="true"></div>
+  <div class="hero-art" aria-hidden="true"></div>
 </header>
 
 <main>
-
-  <p class="banner" id="banner" role="status" hidden></p>
 
   <!-- ---------------- mode ---------------- -->
   <section class="card" id="modeCard">
@@ -39,6 +59,13 @@
         <span>Watch a show that's already selling for freed-up seats</span>
       </button>
     </div>
+
+    <p class="note" style="margin:1rem 0 0">
+      These are two separate alerts. Set up one, or both. Each is saved on its
+      own and runs independently.
+    </p>
+
+    <div class="active" id="activeAlerts"></div>
   </section>
 
   <!-- ---------------- what ---------------- -->
@@ -51,10 +78,17 @@
         <select id="cinema"><option value="">Loading…</option></select>
       </label>
 
-      <label>
+      <label id="screenWrap">
         Screen
         <select id="screen"><option value="">Any screen</option></select>
       </label>
+    </div>
+
+    <!-- Cancellations can span several screens of the same film, each with
+         its own seat map, so it needs checkboxes rather than one choice. -->
+    <div id="screensMulti" hidden>
+      <span class="fieldlabel">Screens <span class="hint">tick any you'd sit in</span></span>
+      <div class="chips" id="screenChips"></div>
     </div>
 
     <label>
@@ -63,9 +97,13 @@
     </label>
     <p class="subhint" id="filmHint"></p>
 
+    <!-- On-sale mode: how far ahead booking currently goes, and where the
+         gap starts. That's the thing this alert is actually about. -->
+    <div class="wi" id="windowInfo"></div>
+
     <label class="check">
       <input id="customFilm" type="checkbox">
-      <span>Not listed yet — let me type the name</span>
+      <span>Not listed yet. Type the name below.</span>
     </label>
 
     <label id="titleWrap" hidden>
@@ -89,7 +127,29 @@
       <button type="button" data-day="sat">Sat</button>
       <button type="button" data-day="sun">Sun</button>
     </div>
-    <p class="subhint">Leave all off for any day.</p>
+    <p class="subhint" id="daysHint">
+      Leave all off for any day.
+    </p>
+
+    <!-- Feature 1 keeps dates tucked away: nothing is released yet, so a
+         repeating weekday rule is what you normally want. -->
+    <div class="cal-toggle" id="calToggle">
+      <button type="button" id="calOpen" class="linkish">Pick exact dates instead</button>
+      <span class="cal-sum" id="calSummary"></span>
+    </div>
+
+    <div class="cal-wrap" id="calWrap" hidden>
+      <div class="cal-head">
+        <span class="cal-title" id="calTitle">Pick exact dates</span>
+        <button type="button" id="calClose" class="linkish">Done</button>
+      </div>
+      <div class="cal" id="calendar"></div>
+      <div class="quickpick" id="calQuick">
+        <button type="button" data-cal="clear">Clear dates</button>
+        <button type="button" data-cal="weekends">All weekends</button>
+        <button type="button" data-cal="withshows">Days with showings</button>
+      </div>
+    </div>
 
     <div class="grid">
       <label>
@@ -102,8 +162,8 @@
       </label>
     </div>
 
-    <label>
-      How far ahead
+    <label id="windowWrap">
+      How far ahead <span class="hint">used when no exact dates are picked</span>
       <select id="window">
         <option value="14" selected>Any day in the next 2 weeks</option>
         <option value="7">Any day in the next week</option>
@@ -114,8 +174,8 @@
     </label>
   </section>
 
-  <!-- ---------------- seats ---------------- -->
-  <section class="card">
+  <!-- ---------------- seats (cancellations only) ---------------- -->
+  <section class="card" id="seatsCard" hidden>
     <h2><span class="step">4</span> Seats</h2>
 
     <div class="grid">
@@ -148,6 +208,9 @@
         <option value="include">Either is fine</option>
       </select>
     </label>
+
+    <!-- What's been picked so far, per screen. -->
+    <div class="picked" id="pickedList"></div>
 
     <div class="seatpick">
       <button type="button" id="pickBtn" class="ghost">Choose seats on a map</button>
@@ -188,7 +251,7 @@
 
     <p class="note">
       Install the free <strong>ntfy</strong> app, then subscribe to the topic
-      below. Keep it long and random — anyone who knows it can read your alerts.
+      below. Keep it long and random, anyone who knows it can read your alerts.
     </p>
 
     <label>
@@ -217,18 +280,22 @@
   <section class="card next" id="nextSteps" hidden>
     <h2>Now run it</h2>
     <p class="note">Saved to <code id="savedDir"></code>. Start the watcher with:</p>
-    <pre><code>cinema-alert run
-cinema-alert-seats run</code></pre>
+    <pre><code>python -m cinema_alert.watch run
+python -m cinema_alert.seatwatch run</code></pre>
     <p class="note">To check every 10 minutes automatically, see
-      <strong>Run it every 10 minutes</strong> in the README.</p>
+      <strong>Running it automatically</strong> in the README.</p>
   </section>
 
 </main>
 
 <footer>
-  <p>A hobby project, not affiliated with Finnkino.</p>
+  <p>Not affiliated with Finnkino. Reads their public site the same way a
+     browser does.</p>
 </footer>
 
+<!-- select.js wraps the selects and time inputs, so it must run BEFORE app.js
+     restores saved values into them. -->
+<script src="/select.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>
