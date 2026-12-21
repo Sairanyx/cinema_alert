@@ -120,3 +120,7 @@ The computer has to be on. To run it on a small server, see [hosting](docs/hosti
 The code is free to use under the [MIT License](LICENSE).
 
 **This project is not affiliated with, endorsed by or connected to Finnkino.** It is an independent hobby project. "Finnkino" is a trademark of its owner and is used here only to say which cinemas the app was made for.
+
+---
+
+Part of my portfolio. More projects and my studies: [journey-to-ai-robotics](https://github.com/Sairanyx/journey-to-ai-robotics)
