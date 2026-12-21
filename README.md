@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/img/banner.png" alt="cinema-alert: know when the seats you want open up"></p>
 
-<p align="center"><b>Get a phone alert when Finnkino tickets go on sale or seats free up.</b><br>
-A personal project for Finnkino cinemas in Finland. Not affiliated with Finnkino.</p>
+<p align="center"><b>The good cinema seats go fast. Let CinemaAlert keep watch.</b><br>
+Get a phone alert when Finnkino tickets go on sale or seats free up. A personal project, not affiliated with Finnkino.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-c8102e?labelColor=17161c" alt="MIT license"></a>
