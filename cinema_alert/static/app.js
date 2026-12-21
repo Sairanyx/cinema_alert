@@ -1150,7 +1150,7 @@ function toggleRow(rowLabel) {
 
 // Quick shortcuts. Selecting seats means "any of these will do", so picking
 // everything is the same as having no preference.
-document.querySelector(".quickpick").addEventListener("click", (e) => {
+$("seatQuick").addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn || !lastMap) return;
 
